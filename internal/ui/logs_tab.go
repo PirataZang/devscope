@@ -47,7 +47,7 @@ func (a *App) renderLogsTab(p *core.Project) string {
 			StyleMuted.Render("compose " + boolLabel(p.HasDockerCompose)),
 		}, w),
 	}
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2,
 		[2]string{"f", "follow"},
 		[2]string{"p", "pausar"},
 		[2]string{"r", "recarregar"},

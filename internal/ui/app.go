@@ -2686,6 +2686,13 @@ func overlayCentered(background, popup string, width, height int) string {
 	for len(backgroundLines) < height {
 		backgroundLines = append(backgroundLines, "")
 	}
+	// O fundo apaga: o olho vai para a janela, e o contexto continua lá.
+	dim := StyleMuted.Faint(true)
+	for i, line := range backgroundLines {
+		if i < y || i >= y+len(popupLines) {
+			backgroundLines[i] = dim.Render(line)
+		}
+	}
 	for i, popupLine := range popupLines {
 		row := y + i
 		if row >= len(backgroundLines) {
@@ -2695,7 +2702,7 @@ func overlayCentered(background, popup string, width, height int) string {
 		left := padRight(cellSlice(line, 0, x), x)
 		rightWidth := maxInt(0, width-x-popupWidth)
 		right := padRight(cellSlice(line, x+popupWidth, width), rightWidth)
-		backgroundLines[row] = left + popupLine + right
+		backgroundLines[row] = dim.Render(left) + onPanel(popupLine) + dim.Render(right)
 	}
 	return strings.Join(backgroundLines, "\n")
 }
@@ -2723,15 +2730,30 @@ func (a *App) renderStatusBar(hints string) string {
 	// frescura do dado decide alguma coisa.
 	text := hints
 	if a.statusMsg != "" {
-		text = a.statusMsg + StyleMuted.Render("   ·   ") + hints
+		text = lipgloss.NewStyle().Foreground(ColorHighlight).Bold(true).Render(a.statusMsg) + StyleMuted.Render("   ·   ") + hints
 	}
 	// Corta aqui, com reticência. Sem isso quem cortava era o cropBlock da
 	// moldura do app, que fatia na coluna exata da tela e deixa a última dica
 	// pela metade ("esc ba"): parece bug, não parece fim de linha.
-	if a.width > 2 {
-		text = truncate(text, a.width-2)
+	// truncateVisible, não truncate: as dicas chegam estilizadas, e cortar por
+	// runa partia o escape no meio ("[38;2;1…" na tela).
+	mode := pill(a.modeLabel())
+	w := a.width
+	if w <= 0 {
+		w = 80
 	}
-	return StyleStatusBar.Render(text)
+	return onPanel(padRightVisible(mode+" "+truncateVisible(text, maxInt(1, w-lipgloss.Width(mode)-1)), w))
+}
+
+// modeLabel é a pílula da barra de status: em que módulo o teclado está.
+func (a *App) modeLabel() (string, lipgloss.Color) {
+	switch {
+	case a.view == ViewRelax:
+		return "RELAX", ColorSuccess
+	case a.view != ViewProject:
+		return "LISTA", ColorPrimary
+	}
+	return tabGlyph(a.tab) + " " + strings.ToUpper(a.tab.String()), tabAccentColor(a.tab)
 }
 
 // ─── dicas da barra de status ───────────────────────────────────────────────

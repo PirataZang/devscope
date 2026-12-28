@@ -139,12 +139,12 @@ func (a *App) renderJwtAlgBar(width int) string {
 	var parts []string
 	for _, alg := range algs {
 		if alg == a.jwtAlg {
-			parts = append(parts, StyleSelected.Render(" "+alg+" "))
+			parts = append(parts, a.tabLabel(" "+alg+" ", true))
 		} else {
 			parts = append(parts, StyleMuted.Render(" "+alg+" "))
 		}
 	}
-	line := StyleMuted.Render("ALG ") + strings.Join(parts, StyleMuted.Render("│")) + StyleMuted.Render("  [ ]")
+	line := StyleMuted.Render("ALG ") + strings.Join(parts, " ") + StyleMuted.Render("  [ ]")
 	return truncate(line, width)
 }
 

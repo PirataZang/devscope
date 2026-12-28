@@ -28,6 +28,9 @@ type ThemeInfo struct {
 
 // Themes is the selectable catalog (order = modal order).
 var Themes = []ThemeInfo{
+	{ID: "ameixa", Label: "Ameixa", Desc: "roxo escuro, coral e âmbar", pal: palAmeixa},
+	{ID: "lagoa", Label: "Lagoa", Desc: "verde-água fundo, rosa claro", pal: palLagoa},
+	{ID: "papel", Label: "Papel", Desc: "claro quente, terracota", pal: palPapel},
 	{ID: "devscope", Label: "DevScope", Desc: "roxo original do app", pal: palDevscope},
 	{ID: "dark", Label: "GitHub Dark", Desc: "cinza, branco, azul limpo", pal: palDark},
 	{ID: "tokyo-night", Label: "Tokyo Night", Desc: "azul escuro, roxo, ciano", pal: palTokyoNight},
@@ -43,6 +46,28 @@ var Themes = []ThemeInfo{
 }
 
 var (
+	// Os três do msfscope.
+	palAmeixa = themePalette{
+		Primary: "#FF8F70", Accent: "#7FD6C6", Success: "#A5D76E", Warning: "#F2C75C",
+		Danger: "#FF7F94", Pink: "#E79BE0", Muted: "#927C95", Text: "#F6EAF0", Subtext: "#B8A2B8",
+		Border: "#5F4763", Bg: "#18111C", BgPanel: "#221828", Highlight: "#FFD27A", SelBg: "#46294A",
+		DiffAdd: "#24331C", DiffRemove: "#451C30", DiffMatch: "#5A4418",
+		JSONKey: "#7FD6C6", JSONString: "#FFD27A", JSONNumber: "#A5D76E", JSONKeyword: "#FF8F70",
+	}
+	palLagoa = themePalette{
+		Primary: "#FF9EB5", Accent: "#8BD3FF", Success: "#8FE388", Warning: "#FFD166",
+		Danger: "#FF9A8A", Pink: "#D9B3FF", Muted: "#6F9C99", Text: "#E6F7F2", Subtext: "#93BDB9",
+		Border: "#2F6668", Bg: "#042124", BgPanel: "#0A2F32", Highlight: "#FFE08A", SelBg: "#17555A",
+		DiffAdd: "#0F4028", DiffRemove: "#4A2430", DiffMatch: "#4A4414",
+		JSONKey: "#8BD3FF", JSONString: "#FFE08A", JSONNumber: "#8FE388", JSONKeyword: "#FF9EB5",
+	}
+	palPapel = themePalette{
+		Primary: "#B83A18", Accent: "#0B6F64", Success: "#3B6D12", Warning: "#7A5500",
+		Danger: "#B3213E", Pink: "#8A2F6B", Muted: "#7A6B7D", Text: "#221A26", Subtext: "#665969",
+		Border: "#C4B4C6", Bg: "#FFFFFF", BgPanel: "#F3E9EF", Highlight: "#8A2F6B", SelBg: "#FFDCCF",
+		DiffAdd: "#E1F0D2", DiffRemove: "#F9DCE3", DiffMatch: "#F6E6B8",
+		JSONKey: "#0B6F64", JSONString: "#7A5500", JSONNumber: "#3B6D12", JSONKeyword: "#B83A18",
+	}
 	// Original DevScope purple-on-GitHub-canvas palette.
 	palDevscope = themePalette{
 		Primary: "#7C3AED", Accent: "#60A5FA", Success: "#22C55E", Warning: "#EAB308",
@@ -239,7 +264,7 @@ func rebuildStyles() {
 	StyleClock = lipgloss.NewStyle().Foreground(ColorPrimary).Bold(true)
 	StyleTitle = lipgloss.NewStyle().Bold(true).Foreground(ColorPrimary).MarginBottom(1)
 	StyleDashboard = lipgloss.NewStyle().Padding(1, 2)
-	StyleInnerPanel = lipgloss.NewStyle().Border(lipgloss.NormalBorder()).BorderForeground(ColorBorder).Padding(0, 1)
+	StyleInnerPanel = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(ColorBorder).Padding(0, 1)
 	StyleTableHeader = lipgloss.NewStyle().Bold(true).Foreground(ColorAccent).Background(ColorBgPanel)
 	StyleStatusBar = lipgloss.NewStyle().Foreground(ColorSubtext).Background(ColorBgPanel).Padding(0, 1)
 	StyleSelected = lipgloss.NewStyle().Bold(true).Foreground(ColorHighlight).Background(ColorSelBg)
@@ -258,7 +283,7 @@ func rebuildStyles() {
 	StyleRunning = lipgloss.NewStyle().Foreground(ColorSuccess).Bold(true)
 	StyleMetricCPU = lipgloss.NewStyle().Foreground(ColorSuccess).Bold(true)
 	StyleMetricRAM = lipgloss.NewStyle().Foreground(ColorWarning).Bold(true)
-	StylePanel = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(ColorBorder).Padding(1, 2)
+	StylePanel = lipgloss.NewStyle().Border(lipgloss.RoundedBorder()).BorderForeground(ColorPrimary).Padding(1, 2)
 	StyleTabActive = lipgloss.NewStyle().Bold(true).Foreground(ColorPrimary).Underline(true)
 	StyleWarning = lipgloss.NewStyle().Foreground(ColorWarning)
 	StyleDiffAdd = lipgloss.NewStyle().Foreground(ColorSuccess).Background(colorDiffAddBg)

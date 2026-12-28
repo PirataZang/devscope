@@ -390,12 +390,12 @@ func (a *App) renderJenkinsNav(width int) string {
 	for i, n := range names {
 		label := fmt.Sprintf(" %d:%s ", i, n)
 		if jenkinsSubTab(i) == a.jenkinsSubTab {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	line := strings.Join(parts, StyleMuted.Render("│"))
+	line := strings.Join(parts, " ")
 	pad := width - lipgloss.Width(stripANSI(line))
 	if pad < 0 {
 		pad = 0

@@ -37,7 +37,7 @@ func (a *App) renderCloudflareTab(p *core.Project) string {
 		}
 		keys = append(keys, [2]string{"r", "atualizar"})
 	}
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2, keys...))
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2, keys...))
 	room := h - len(lines) - lipgloss.Height(cmdBar)
 
 	switch {
@@ -193,7 +193,7 @@ func (a *App) cfdDetailLines(w, room int) []string {
 	for i, name := range cfdSubNames {
 		label := fmt.Sprintf(" %d %s ", i+1, strings.ToUpper(name))
 		if i == c.sub {
-			tabs = append(tabs, StyleSelected.Render(label))
+			tabs = append(tabs, a.tabLabel(label, true))
 		} else {
 			tabs = append(tabs, StyleMuted.Render(label))
 		}
@@ -204,7 +204,7 @@ func (a *App) cfdDetailLines(w, room int) []string {
 	} else if row.link != nil {
 		right = StyleMuted.Render("vínculo " + row.link.From)
 	}
-	strip := "  " + strings.Join(tabs, StyleMuted.Render("│"))
+	strip := "  " + strings.Join(tabs, " ")
 	out := []string{"", truncateVisible(ident, w), "", joinWithSpacer(strip, right, w)}
 	room -= len(out)
 

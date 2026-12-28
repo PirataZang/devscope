@@ -109,29 +109,42 @@ func (a *App) renderModuleLanding(p *core.Project, l moduleLanding) string {
 // landingBand monta a faixa. A régua de cima é da cor do módulo e a de baixo é
 // apagada: abre com o dono e fecha em silêncio.
 func (a *App) landingBand(l moduleLanding, accent lipgloss.Color, width, budget int) []string {
-	const pad = "    "
+	// A ilustração ocupa a esquerda da faixa; em painel estreito ou baixo ela
+	// sai e o texto volta para a margem.
+	var art []string
+	pad := "    "
+	if width >= 72 && budget >= 18 {
+		art = tabArt(a.tab)
+		pad = strings.Repeat(" ", pixelArtW+4)
+	}
 	inner := maxInt(24, width-len(pad))
 
-	name := lipgloss.NewStyle().Foreground(accent).Bold(true).Render(tabGlyph(a.tab) + "  " + l.title)
+	name := pill(tabGlyph(a.tab)+" "+l.title, accent)
 	head := name
 	if l.state != "" {
-		head = joinWithSpacer(name, truncateVisible(l.state, maxInt(10, inner-lipgloss.Width(name)-3)), inner)
+		head = joinWithSpacer(name, truncateVisible(l.state, maxInt(10, inner-lipgloss.Width(name)-3)), inner-1)
 	}
 
-	rows := []string{
-		ruleColored(width, accent),
-		" " + head,
-		pad + StyleMuted.Render(truncate(l.tagline, inner-1)),
-	}
+	text := []string{head, StyleMuted.Render(truncate(l.tagline, inner-1))}
 	if l.note != "" {
-		rows = append(rows, pad+truncateVisible(l.note, inner-1))
+		text = append(text, truncateVisible(l.note, inner-1))
 	}
 	if facts := landingFactRows(l.facts, inner-1); len(facts) > 0 {
-		rows = append(rows, "")
-		for _, f := range facts {
-			rows = append(rows, pad+f)
-		}
+		text = append(append(text, ""), facts...)
 	}
+	rows := []string{ruleColored(width, accent)}
+	for i := 0; i < maxInt(len(text), len(art)); i++ {
+		left, right := pad, ""
+		if i < len(art) {
+			left = "  " + art[i] + "  "
+		}
+		if i < len(text) {
+			right = text[i]
+		}
+		rows = append(rows, left+right)
+	}
+	pad = "    "
+	inner = maxInt(24, width-len(pad))
 	rows = append(rows, a.landingPreview(l, accent, width, budget-len(rows))...)
 	if len(l.actions) > 0 {
 		rows = append(rows, "", pad+a.renderLandingActions(l.actions, inner-1))

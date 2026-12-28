@@ -115,7 +115,7 @@ func TestSwarmControlCenterRenders(t *testing.T) {
 		}
 	}
 	// Os seis cards de um dígito viraram contadores na régua de tipos.
-	if strings.Contains(got, "┌─MANAGERS") || strings.Contains(got, "┌─WORKERS") {
+	if strings.Contains(got, "╭─ MANAGERS") || strings.Contains(got, "╭─ WORKERS") {
 		t.Fatalf("cards antigos ainda presentes:\n%s", got)
 	}
 }

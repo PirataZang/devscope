@@ -477,12 +477,12 @@ func (a *App) renderK8sSubTabs(width int) string {
 	for i, n := range names {
 		label := fmt.Sprintf(" %d %s ", i, n)
 		if k8sSubTab(i) == a.k8sSubTab {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	first := padRightVisible(strings.Join(parts, StyleMuted.Render("│")), width)
+	first := padRightVisible(strings.Join(parts, " "), width)
 	return lipgloss.JoinVertical(lipgloss.Left, first, a.renderK8sKindStrip(width))
 }
 
@@ -508,7 +508,7 @@ func (a *App) renderK8sKindStrip(width int) string {
 		}
 	}
 	// Alinha com a régua de seções logo acima (mesmo recuo, mesmo separador).
-	left := strings.Join(parts, StyleMuted.Render("│")) +
+	left := strings.Join(parts, " ") +
 		StyleMuted.Render("   ") + StyleKey.Render("[ ]") + StyleMuted.Render(" troca o tipo")
 
 	var chips []string

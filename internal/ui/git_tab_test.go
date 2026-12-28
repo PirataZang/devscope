@@ -88,7 +88,7 @@ func TestRenderGitMainShowsBottomBoxes(t *testing.T) {
 	a.closeGitDrawer()
 	// ACTIVITY mostrava o mesmo que o LOG DE COMANDOS logo abaixo; a coluna
 	// AÇÕES e a caixa REMOTOS viraram barra de comandos e cabeçalho.
-	for _, gone := range []string{"ACTIVITY", "┌─AÇÕES", "┌─REMOTOS"} {
+	for _, gone := range []string{"ACTIVITY", "╭─ AÇÕES", "╭─ REMOTOS"} {
 		if strings.Contains(got, gone) {
 			t.Fatalf("sobra do layout antigo %q:\n%s", gone, got)
 		}
@@ -98,7 +98,7 @@ func TestRenderGitMainShowsBottomBoxes(t *testing.T) {
 		t.Fatalf("lazygit não deveria mais aparecer:\n%s", got)
 	}
 	// Os seis cards de um valor cada viraram uma linha de contadores.
-	if strings.Contains(got, "┌─AHEAD/BEHIND") || strings.Contains(got, "┌─UNTRACKED") {
+	if strings.Contains(got, "╭─ AHEAD/BEHIND") || strings.Contains(got, "╭─ UNTRACKED") {
 		t.Fatalf("cards antigos ainda presentes:\n%s", got)
 	}
 	if strings.Contains(got, "DIFF ·") || strings.Contains(got, "\nDIFF\n") {

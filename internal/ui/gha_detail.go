@@ -444,12 +444,12 @@ func (a *App) renderGHAProcTabs(width int) string {
 		t := ghaProcTab(i)
 		label := fmt.Sprintf(" %d:%s ", i+1, t.String())
 		if t == a.ghaProcTab {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	line := strings.Join(parts, StyleMuted.Render("│"))
+	line := strings.Join(parts, " ")
 	pad := width - lipgloss.Width(stripANSI(line))
 	if pad < 0 {
 		pad = 0

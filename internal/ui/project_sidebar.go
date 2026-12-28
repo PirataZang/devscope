@@ -67,9 +67,20 @@ func (a *App) renderProjectSidebarH(height int) string {
 
 	rows := make([]string, 0, contentH)
 	rows = append(rows, top...)
-	for i := 0; i < blank; i++ {
+	// Sobrou altura: a ilustração do módulo, encostada no rodapé. Módulo com
+	// faixa de abertura já a mostra lá (§1: uma informação, um lugar).
+	var art []string
+	if blank >= pixelArtH+2 && inner >= pixelArtW && !tabHasLanding(a.tab) {
+		pad := strings.Repeat(" ", (inner-pixelArtW)/2)
+		for _, l := range tabArt(a.tab) {
+			art = append(art, pad+l)
+		}
+		art = append(art, "")
+	}
+	for i := len(art); i < blank; i++ {
 		rows = append(rows, "")
 	}
+	rows = append(rows, art...)
 	if foot != nil {
 		rows = append(rows, ruleColored(inner, ColorBorder))
 		rows = append(rows, foot...)
@@ -86,15 +97,19 @@ func (a *App) renderProjectSidebarH(height int) string {
 		rows = append(append([]string{}, rows[:head]...), nav...)
 	}
 
-	body := strings.Join(rows, "\n")
-	return lipgloss.NewStyle().
-		Border(lipgloss.RoundedBorder()).
-		BorderForeground(accent).
-		Padding(0, 1).
-		Width(width).
-		Height(contentH).
-		Align(lipgloss.Left, lipgloss.Top).
-		Render(body)
+	body := make([]string, contentH)
+	for i := range body {
+		line := ""
+		if i < len(rows) {
+			line = rows[i]
+		}
+		body[i] = " " + padRightVisible(line, inner) + " "
+	}
+	title := "devscope " + versionLabel()
+	if lipgloss.Width(title) > width-3 {
+		title = "devscope"
+	}
+	return framed(title, body, width, contentH, true, accent, mixColor(accent, ColorBorder, .6))
 }
 
 // sidebarWindow scrolls the nav so the active row stays visible when the rail
@@ -114,9 +129,9 @@ func sidebarWindow(rows []string, focus, height int) []string {
 }
 
 // sidebarBrandBlock: o PROJETO é o destaque — uma faixa cheia na cor do
-// módulo, a mesma da borda, com a pasta embaixo. A marca do DevScope desce
-// para uma linha apagada em cima: quem está aqui já sabe que app é este,
-// mas precisa achar de relance EM QUAL projeto está mexendo.
+// módulo, a mesma da borda, com a pasta embaixo. A marca do DevScope mora no
+// título da moldura: quem está aqui já sabe que app é este, mas precisa achar
+// de relance EM QUAL projeto está mexendo.
 func (a *App) sidebarBrandBlock(p *core.Project, width int) []string {
 	accent := tabAccentColor(a.tab)
 	pill := func(name string) string {
@@ -130,11 +145,10 @@ func (a *App) sidebarBrandBlock(p *core.Project, width int) []string {
 		}
 		return []string{pill(name)}
 	}
-	rows := []string{StyleMuted.Render(truncate("devscope "+versionLabel(), width))}
 	if p == nil {
-		return rows
+		return nil
 	}
-	rows = append(rows, pill(p.Name))
+	rows := []string{pill(p.Name)}
 	if !a.projectCompact() {
 		rows = append(rows, StyleMuted.Render(truncate(" "+shortenPath(filepath.Dir(p.Path)), width)))
 	}
@@ -335,12 +349,16 @@ func meterBar(pct float64, width int) string {
 }
 
 func sidebarGroupLabel(title string, width int, accent lipgloss.Color) string {
-	label := lipgloss.NewStyle().Foreground(accent).Faint(true).Bold(true).Render(title)
-	gap := width - lipgloss.Width(title) - 1
-	if gap < 1 {
-		gap = 1
+	return lipgloss.NewStyle().Foreground(accent).Bold(true).Render(truncate(title, width))
+}
+
+// tabHasLanding: módulos cuja primeira tela é a faixa de abertura (§1.5).
+func tabHasLanding(t Tab) bool {
+	switch t {
+	case TabOverview, TabGit, TabWorktrees, TabTasks, TabReleases, TabContainers, TabCloudflare, TabLogs:
+		return false
 	}
-	return label + " " + StyleMuted.Render(strings.Repeat("·", gap))
+	return true
 }
 
 func tabAccentColor(t Tab) lipgloss.Color {

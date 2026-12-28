@@ -223,7 +223,7 @@ func (a *App) openWorktreeProject(p *core.Project, w collectors.GitWorktree) tea
 func (a *App) renderWorktreesTab(p *core.Project) string {
 	w, h := a.moduleSize()
 	head := []string{a.renderModuleContext(p, w, "Worktrees", a.wtStatus)}
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2,
 		[2]string{"enter", "abrir no DevScope"},
 		[2]string{"n", "nova"},
 		[2]string{"d", "remover"},

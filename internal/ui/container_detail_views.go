@@ -73,7 +73,7 @@ func (a *App) renderContainerDetailCommandBar(width int) string {
 			[2]string{"r", "recarregar"},
 			[2]string{"esc", "voltar"},
 		)
-		return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+		return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 	}
 	items = append(items,
 		[2]string{"↑↓", "rolar"},
@@ -96,7 +96,7 @@ func (a *App) renderContainerDetailCommandBar(width int) string {
 		[2]string{"r", "recarregar"},
 		[2]string{"esc", "voltar"},
 	)
-	return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+	return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 }
 
 // renderContainerDetailRichBody: um painel só, largura cheia, com numeração de

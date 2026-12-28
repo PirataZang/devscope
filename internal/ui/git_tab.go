@@ -207,7 +207,7 @@ func (a *App) renderGitCommandBar(g *core.GitInfo, width int) string {
 	if a.gitConflictOn {
 		ours := firstNonEmpty(a.gitConflictOurs, "HEAD")
 		theirs := firstNonEmpty(a.gitConflictTheirs, "entrando")
-		return StyleStatusBar.Width(width).Render(fitKeybinds(maxInt(10, width-2),
+		return commandBar(width, fitKeybinds(maxInt(10, width-2),
 			[2]string{"enter", "ver conflito"},
 			[2]string{"o", "ficar com " + truncate(ours, 12)},
 			[2]string{"t", "ficar com " + truncate(theirs, 12)},
@@ -239,7 +239,7 @@ func (a *App) renderGitCommandBar(g *core.GitInfo, width int) string {
 		[2]string{"o", "abrir no site"},
 	)
 	// Até duas linhas: a barra estreita não pode esconder comando.
-	return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+	return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 }
 
 // renderGitStashPanel dá largura à mensagem do stash — no rail vertical de 22
@@ -1319,7 +1319,7 @@ func renderGitFixedBox(lines []string, width, height int) string {
 		body = append(body, padRightVisible(line, inner))
 	}
 	border := lipgloss.NewStyle().
-		Border(lipgloss.NormalBorder()).
+		Border(lipgloss.RoundedBorder()).
 		BorderForeground(ColorBorder).
 		Width(width)
 	return border.Render(strings.Join(body, "\n"))

@@ -39,12 +39,19 @@ e este projeto segue o [Versionamento Semântico](https://semver.org/).
   - Ambiente lido do compose e do `conf.d/` do nginx-main; o que precisar fixar vai na seção `Nginx:` do `user_config.txt`
 
 ### Changed
-- **O projeto aberto em destaque na barra lateral** — o nome vira uma faixa cheia na cor do módulo, com a pasta embaixo; a marca do DevScope desce para uma linha discreta. Em terminal baixo, a lista de módulos rola e o projeto fica fixo no topo (antes ele rolava para fora da caixa)
+- **Interface redesenhada** — teclas, módulos e dados continuam os mesmos
+  - Painéis com cantos arredondados; o que está com o teclado tem a borda em degradê
+  - Ilustração em pixel para cada módulo, na abertura ou no pé da barra lateral, e emblema da stack no projeto selecionado
+  - Tela inicial com logo e medidores do host num painel, a lista em outro e o projeto selecionado logo abaixo
+  - Aba ativa e módulo atual viram pílulas coloridas; ao abrir uma janela, o fundo apaga
+  - Temas novos: Ameixa, Lagoa e Papel (`shift+T`)
+- **O projeto aberto em destaque na barra lateral** — o nome vira uma faixa cheia na cor do módulo, com a pasta embaixo; a marca do DevScope fica no título da moldura. Em terminal baixo, a lista de módulos rola e o projeto fica fixo no topo (antes ele rolava para fora da caixa)
 - **Releases documentado na própria tela** — nova seção COMO FUNCIONA com cada peça que o módulo usa (tags `vX.Y.Z`, `CHANGELOG.md`, workflow de tag, `gh`, remoto `origin`), se o repositório aberto tem e para que serve; o que falta vem com o formato ou o comando para configurar, marcado como opcional ou obrigatório
 - Repositório sem remoto `origin` agora bloqueia o lançamento com o motivo, em vez de falhar no push
 - README ganhou a seção "Releases" com os requisitos e o que bloqueia ou só avisa
 
 ### Fixed
+- A barra de status mostrava pedaços de código de cor (`[38;2;1…`) quando as dicas não cabiam na largura
 - A versão aparecia como `vv1.7.4` na barra lateral e na tela inicial
 - **A lista de projetos acompanha o disco sem reabrir o DevScope** — antes o disco só era varrido na abertura
   - Pasta apagada some da tela inicial em até 2 segundos

@@ -163,12 +163,12 @@ func (a *App) renderContainerDetailTabBar(width int) string {
 			}
 		}
 		if tab == a.containerDetailTab {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	left := strings.Join(parts, StyleMuted.Render("│"))
+	left := strings.Join(parts, " ")
 
 	right := a.containerDetailStatusBadge()
 	if right == "" || lipgloss.Width(left)+lipgloss.Width(right)+2 > width {

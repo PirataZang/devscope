@@ -111,7 +111,7 @@ func TestOverviewBoxesFitTheirContent(t *testing.T) {
 		t.Fatal("caixa STACK & RUNTIME não encontrada")
 	}
 	end := start
-	for end < len(lines) && !strings.HasPrefix(strings.TrimSpace(lines[end+1]), "└") {
+	for end < len(lines) && !strings.HasPrefix(strings.TrimSpace(lines[end+1]), "╰") {
 		end++
 	}
 	if h := end - start; h > 6 {

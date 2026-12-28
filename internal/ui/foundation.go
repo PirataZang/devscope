@@ -34,8 +34,8 @@ import (
 // inteira num terminal e não no outro. foundation_test.go trava isso.
 var glyphVocabulary = []string{
 	"⌂", "⑂", "▣", "⎈", "⬡", "≡", "↯", "▤", "{", "⚿", "⇄", "⇅", "⇪", "☁", "⇌",
-	"⚙", "▶", "◈", "·", "◆", "▌", "│", "─", "┌", "┐", "└", "┘", "├", "╭", "╰",
-	"█", "░", "▸", "◌", "⧗", "⚠", "⊕", "↑", "↓", "←", "→", "…", "—", "»", "±", "⇡", "✓", "✗",
+	"⚙", "▶", "◈", "·", "◆", "▌", "│", "─", "┌", "┐", "└", "┘", "├", "╭", "╮", "╰", "╯",
+	"█", "░", "▀", "━", "▸", "◌", "⧗", "⚠", "⊕", "↑", "↓", "←", "→", "…", "—", "»", "±", "⇡", "✓", "✗",
 	// Blocos de oitavo e eixo dos gráficos da Cloudflare (cloudflare_view.go).
 	"▁", "▂", "▃", "▄", "▅", "▆", "▇", "▏", "▎", "▍", "▋", "▊", "▉", "┤",
 }
@@ -258,39 +258,54 @@ func panelBox(title string, lines []string, width, height int, focused bool) str
 		body[i] = padRightVisible(line, innerW)
 	}
 
-	borderColor := ColorBorder
-	if focused {
-		borderColor = ColorAccent
-	}
+	return framed(title, body, innerW, innerH, focused, ColorPrimary, ColorHighlight)
+}
 
-	title = stripANSI(title)
-	title = truncate(title, maxInt(1, innerW-2))
-	titleW := lipgloss.Width(title)
-	pad := innerW - 1 - titleW
-	if pad < 0 {
-		pad = 0
+// framed desenha a moldura arredondada em volta de linhas já ajustadas a
+// innerW. Só o painel em foco tem degradê: é a borda que diz onde o teclado
+// está, e dois degradês na tela diriam duas coisas.
+func framed(title string, body []string, innerW, innerH int, focused bool, from, to lipgloss.Color) string {
+	// "─ TÍTULO ───": o nome respira entre dois espaços quando há largura.
+	title = truncate(stripANSI(title), maxInt(1, innerW-3))
+	name, rest, hasRest := strings.Cut(title, " · ")
+	if hasRest {
+		rest = " · " + rest
 	}
-	topPlain := "─" + title + strings.Repeat("─", pad)
-	if lipgloss.Width(topPlain) > innerW {
-		topPlain = truncate(topPlain, innerW)
+	fill := maxInt(0, innerW-1)
+	if title != "" {
+		fill = maxInt(0, innerW-3-lipgloss.Width(title))
 	}
-	topPlain = padRightVisible(topPlain, innerW)
+	line := func(s string) string { return lipgloss.NewStyle().Foreground(ColorBorder).Render(s) }
+	nameStyle, restStyle := StyleNormal.Bold(true), StyleMuted
+	left, right := line("│"), line("│")
+	top := line(strings.Repeat("─", fill) + "╮")
+	bottom := line("╰" + strings.Repeat("─", innerW) + "╯")
+	corner := line("╭─")
+	if focused {
+		nameStyle = lipgloss.NewStyle().Foreground(from).Bold(true)
+		restStyle = lipgloss.NewStyle().Foreground(to)
+		corner = lipgloss.NewStyle().Foreground(from).Render("╭─")
+		top = gradient(strings.Repeat("─", fill)+"╮", from, to)
+		bottom = gradient("╰"+strings.Repeat("─", innerW)+"╯", from, to)
+		left = lipgloss.NewStyle().Foreground(from).Render("│")
+		right = lipgloss.NewStyle().Foreground(to).Render("│")
+	}
 
 	var b strings.Builder
-	titleStyle := lipgloss.NewStyle().Foreground(borderColor)
-	if focused {
-		titleStyle = titleStyle.Bold(true)
+	b.WriteString(corner)
+	if title != "" {
+		b.WriteString(" " + nameStyle.Render(name))
+		if rest != "" {
+			b.WriteString(restStyle.Render(rest))
+		}
+		b.WriteByte(' ')
 	}
-	b.WriteString(titleStyle.Render("┌" + topPlain + "┐"))
+	b.WriteString(top)
 	b.WriteByte('\n')
-	side := lipgloss.NewStyle().Foreground(borderColor)
-	for _, line := range body {
-		b.WriteString(side.Render("│"))
-		b.WriteString(line)
-		b.WriteString(side.Render("│"))
-		b.WriteByte('\n')
+	for i := 0; i < innerH; i++ {
+		b.WriteString(left + body[i] + right + "\n")
 	}
-	b.WriteString(side.Render("└" + strings.Repeat("─", innerW) + "┘"))
+	b.WriteString(bottom)
 	return b.String()
 }
 

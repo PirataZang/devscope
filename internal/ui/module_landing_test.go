@@ -47,7 +47,7 @@ func TestLandingsHaveNoBoxes(t *testing.T) {
 	for tab := range landingRenderers(nil) {
 		a, p := landingTestApp(120, 40, tab)
 		got := stripANSI(landingRenderers(a)[tab](p))
-		for _, glyph := range []string{"┌", "└", "┐", "┘"} {
+		for _, glyph := range []string{"╭", "╰", "╮", "╯", "┌", "└"} {
 			if strings.Contains(got, glyph) {
 				t.Errorf("%v: a landing voltou a usar caixa (%q):\n%s", tab, glyph, got)
 			}

@@ -378,7 +378,7 @@ func (a *App) renderReleasesTab(p *core.Project) string {
 	if missing := relSetupNames(st); len(missing) > 0 && st.Branch != "" {
 		items = append(items, [2]string{"w", "criar " + strings.Join(missing, " e ")})
 	}
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2, append(items,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2, append(items,
 		[2]string{"←→", "versão"},
 		[2]string{"o", "abrir no GitHub"},
 		[2]string{"r", "atualizar"},

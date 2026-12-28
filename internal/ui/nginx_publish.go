@@ -397,7 +397,7 @@ func (a *App) renderNginxPublish(p *core.Project) string {
 	if pub.picker {
 		return a.renderNginxPicker(head, w, h)
 	}
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2, a.nginxPubKeys()...))
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2, a.nginxPubKeys()...))
 	if pub.loading {
 		return a.fillReleaseScreen(append(head, "  "+a.loadingText("detectando porta, build e conflitos…")), cmdBar, h)
 	}
@@ -644,7 +644,7 @@ func (a *App) nginxIncLines(w, room int) []string {
 
 func (a *App) renderNginxPicker(head []string, w, h int) string {
 	pub := a.nginxPub
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2,
 		[2]string{"↑↓", "projeto"}, [2]string{"enter", "revisar"}, [2]string{"esc", "voltar"}))
 	lines := append(head, sectionHeader(panelTitle("PUBLICAR QUAL PROJETO?", strconv.Itoa(len(pub.choices))), w, tabAccentColor(TabNginx)))
 	if len(pub.choices) == 0 {

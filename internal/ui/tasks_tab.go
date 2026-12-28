@@ -105,7 +105,7 @@ func (a *App) handleTaskKeys(msg tea.KeyMsg, p *core.Project) (tea.Cmd, bool) {
 func (a *App) renderTasksTab(p *core.Project) string {
 	w, h := a.moduleSize()
 	head := []string{a.renderModuleContext(p, w, "Tarefas", "")}
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2,
 		[2]string{"enter", "rodar"},
 		[2]string{"r", "atualizar"},
 		[2]string{"shift+E", "terminal"},

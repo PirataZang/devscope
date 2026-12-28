@@ -17,55 +17,42 @@ import (
 	"github.com/mattn/go-runewidth"
 )
 
-// layoutOverhead é a moldura horizontal do dashboard: padding lateral de
-// StyleDashboard (2+2) mais o filete decorativo da esquerda (2).
-const layoutOverhead = 6
+// layoutOverhead é a moldura horizontal do dashboard: a borda do painel (1+1)
+// mais um espaço de cada lado (1+1).
+const layoutOverhead = 4
 
 const emDash = "—"
 
 func (a *App) renderDashboard() string {
 	projects := filterNestedProjects(sortProjects(a.filteredProjects()))
+	w := maxInt(44, a.width)
 	tableW := safeTableWidth(a.width)
-	compact := a.dashboardCompact()
 
-	gap := []string{""}
-	if compact {
-		gap = nil
+	sections := []string{a.renderDashboardHeader(a.snapshot.HostMetrics, w)}
+	if !a.dashboardCompact() {
+		sections = append(sections, a.renderDashboardHero(a.snapshot.HostMetrics, w))
 	}
-
-	sections := a.renderDashboardHeader(a.snapshot.HostMetrics, tableW)
-	if !compact {
-		sections = append(sections, "", a.renderHostStrip(a.snapshot.HostMetrics, tableW))
-	}
-	sections = append(sections, gap...)
-	sections = append(sections, a.renderProjectsBar(projects, tableW))
-	sections = append(sections, gap...)
-	sections = append(sections, a.renderProjectsList(projects, tableW))
+	list := append([]string{a.renderProjectsBar(projects, tableW)},
+		strings.Split(a.renderProjectsList(projects, tableW), "\n")...)
+	sections = append(sections,
+		panelBox(panelTitle("PROJETOS", strconv.Itoa(len(projects))), insetLines(list), w, len(list)+2, true))
 
 	body := strings.Join(sections, "\n")
-	footer := a.renderDashboardFooter(tableW)
-	if apps := a.renderAppsStrip(tableW); apps != "" {
+	footer := a.renderDashboardFooter(w)
+	if apps := a.renderAppsStrip(w); apps != "" {
 		footer = apps + "\n" + footer
 	}
-	// Empurra o rodapé para a última linha; StyleDashboard come 2 no padding.
-	fill := 1
+	fill := 0
 	if a.height > 0 {
-		fill = maxInt(0, a.height-2-lipgloss.Height(body)-lipgloss.Height(footer))
+		fill = maxInt(0, a.height-lipgloss.Height(body)-lipgloss.Height(footer))
 	}
-	// O painel do selecionado vem LOGO ABAIXO da lista, não colado no rodapé.
-	//
-	// Com doze projetos numa tela de sessenta linhas, ancorá-lo embaixo abria
-	// vinte linhas de vazio NO MEIO da tela — e vazio no meio lê como layout
-	// quebrado, enquanto o mesmo vazio embaixo lê como página que terminou.
-	// Uma sobra só, num lugar só, acima do rodapé.
-	if strip := a.renderSelectedStrip(projects, tableW); strip != nil && fill >= len(strip)+1 {
+	// O painel do selecionado vem LOGO ABAIXO da lista, não colado no rodapé:
+	// vazio no meio lê como layout quebrado, embaixo lê como página que acabou.
+	if strip := a.renderSelectedStrip(projects, w); strip != nil && fill >= len(strip) {
 		body += "\n" + strings.Join(strip, "\n")
 		fill -= len(strip)
 	}
-	body += strings.Repeat("\n", fill+1) + footer
-	body = a.railed(body, projects)
-
-	out := StyleDashboard.Render(body)
+	out := body + strings.Repeat("\n", fill+1) + footer
 	// Garante que nada empurre o rodapé para fora da viewport.
 	if a.height > 0 && lipgloss.Height(out) > a.height {
 		lines := strings.Split(out, "\n")
@@ -74,29 +61,45 @@ func (a *App) renderDashboard() string {
 	return out
 }
 
+// insetLines afasta o conteúdo um espaço da borda do painel.
+func insetLines(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = " " + l
+	}
+	return out
+}
+
 // ─── cabeçalho ──────────────────────────────────────────────────────────────
 
-func (a *App) renderDashboardHeader(m core.HostMetrics, width int) []string {
-	brand := StyleBrand.Render("DevScope " + versionLabel())
-	subtitle := StyleSubtitle.Render("  Developer Command Center")
-	clock := StyleClock.Render(a.now.Format("15:04:05"))
+// renderDashboardHeader é a barra de topo: quem é, que máquina, que horas.
+func (a *App) renderDashboardHeader(m core.HostMetrics, width int) string {
+	brand := pill("◆ DevScope "+versionLabel(), ColorPrimary)
+	clock := StyleClock.Render(a.now.Format("15:04:05")) + " "
 
-	// Em tela alta os medidores ganham a própria faixa logo abaixo; em compacta
-	// voltam para o canto, que é o único lugar que sobra.
-	right := clock
+	// Em tela alta os medidores têm painel próprio logo abaixo; em compacta
+	// vêm para cá, que é o único lugar que sobra.
+	right := a.renderScanAge() + "   " + clock
 	if a.dashboardCompact() {
 		right = renderMetricPills(m) + "   " + clock
 	}
-	if lipgloss.Width(brand)+lipgloss.Width(subtitle)+lipgloss.Width(right)+2 <= width {
-		brand += subtitle
+	left := brand
+	if room := width - lipgloss.Width(brand) - lipgloss.Width(right) - 4; room >= 12 {
+		left += "  " + StyleSubtitle.Render(truncate(hostSummary(m), room))
 	}
+	return onPanel(padRightVisible(joinWithSpacer(left, right, width), width))
+}
 
-	return []string{
-		joinWithSpacer(brand, right, width),
-		joinWithSpacer(
-			StyleMuted.Render(truncate(hostSummary(m), maxInt(20, width-22))),
-			a.renderScanAge(), width),
+// renderDashboardHero junta o logo e os medidores do host num painel só.
+func (a *App) renderDashboardHero(m core.HostMetrics, width int) string {
+	logo := renderLogo()
+	room := width - layoutOverhead - lipgloss.Width(logo[0]) - 5
+	meters := a.renderHostMeters(m, room)
+	lines := make([]string, len(logo))
+	for i := range logo {
+		lines[i] = "  " + logo[i] + "   " + meters[i]
 	}
+	return panelBox("", lines, width, len(lines)+2, false)
 }
 
 // renderScanAge diz há quanto tempo os dados na tela foram colhidos — sem isso
@@ -116,32 +119,32 @@ func (a *App) renderScanAge() string {
 	return StyleMuted.Render(text)
 }
 
-// renderHostStrip é a faixa de métricas do host: valor primeiro (é o que se
-// lê), tendência em Braille depois (é o que se sente). Cada célula do
-// sparkline carrega duas amostras, então 8 colunas mostram ~5 s de histórico.
-func (a *App) renderHostStrip(m core.HostMetrics, width int) string {
-	meter := func(label string, pct float64, hist sparkHistory) string {
+// renderHostMeters são as três linhas de medidor do host: valor, barra e a
+// tendência em Braille. O alerta entra na linha do disco, se couber.
+func (a *App) renderHostMeters(m core.HostMetrics, width int) []string {
+	const label = 11
+	barW := maxInt(6, minInt(28, width-label-sparkCells-24))
+	meter := func(name string, pct float64, hist sparkHistory) string {
 		st := metricUsageStyle(pct)
-		if len(hist.samples) == 0 {
-			// Antes da primeira amostra o histórico é uma faixa em branco.
-			return StyleMuted.Render(label+" ") + st.Render(fmt.Sprintf("%.0f%%", pct))
+		row := padRightVisible(StyleMuted.Render(name+" ")+st.Render(fmt.Sprintf("%.0f%%", pct)), label) +
+			usageBar(pct, barW, st)
+		if len(hist.samples) > 0 {
+			row += "  " + st.Render(brailleSpark(hist.samples, sparkCells))
 		}
-		return StyleMuted.Render(label+" ") +
-			st.Render(fmt.Sprintf("%.0f%%", pct)) + " " +
-			st.Render(brailleSpark(hist.samples, sparkCells))
+		return row
 	}
-	left := "  " + strings.Join([]string{
+	rows := []string{
 		meter("CPU", m.CPUPercent, a.hostCPUHist),
 		meter("RAM", m.MemoryPercent, a.hostRAMHist),
 		meter("DISK", m.DiskPercent, a.hostDiskHist),
-	}, StyleMuted.Render("     "))
-
-	if alert := hostAlert(m); alert != "" {
-		if lipgloss.Width(left)+lipgloss.Width(alert)+3 <= width {
-			return joinWithSpacer(left, alert+" ", width)
-		}
 	}
-	return padRightVisible(left, width)
+	if alert := hostAlert(m); alert != "" && lipgloss.Width(rows[2])+lipgloss.Width(alert)+3 <= width {
+		rows[2] += "   " + alert
+	}
+	for i := range rows {
+		rows[i] = truncateVisible(rows[i], width)
+	}
+	return rows
 }
 
 // hostAlert só existe quando algo está prestes a doer — disco cheio derruba
@@ -187,19 +190,19 @@ func formatRAM(used, total int64) string {
 
 // ─── barra da seção ─────────────────────────────────────────────────────────
 
-// renderProjectsBar funde numa linha só o que antes eram três: o título
-// "PROJECTS (n)", o rodapé Total/Running/Degraded/Stopped e a linha de filtro.
+// renderProjectsBar é a primeira linha do painel: a contagem por estado e o
+// filtro. O total está no título da moldura.
 func (a *App) renderProjectsBar(projects []core.Project, width int) string {
-	left := StyleSection.Render("PROJETOS") + StyleMuted.Render(" "+strconv.Itoa(len(projects)))
-	if pills := renderStatusPills(projects, a.animFrame); pills != "" {
-		left += "   " + pills
-	}
+	left := renderStatusPills(projects, a.animFrame)
 	if n := countPending(a.snapshot.Projects); n > 0 || a.pendingOnly {
 		pill := StyleWarning.Render("±"+strconv.Itoa(n)) + StyleMuted.Render(" pendentes")
 		if a.pendingOnly {
 			pill = StyleSelected.Render(" só pendentes ") + StyleMuted.Render(" p mostra todos")
 		}
-		left += "   " + pill
+		if left != "" {
+			left += "   "
+		}
+		left += pill
 	}
 	if (a.filter != "" && !a.filterOn) || a.pendingOnly {
 		left += StyleMuted.Render("   de " + strconv.Itoa(len(a.snapshot.Projects)))
@@ -228,56 +231,6 @@ func renderStatusPills(projects []core.Project, frame int) string {
 	return strings.Join(parts, "  ")
 }
 
-// railed desenha o filete vertical da esquerda: um colchete que abre no topo e
-// fecha no rodapé, com um nó na linha da barra PROJETOS. Ecoa a borda da
-// sidebar do projeto e dá moldura à tela sem voltar a encaixotá-la. A cor
-// segue a saúde geral: verde tudo no ar, âmbar com algo degradado.
-func (a *App) railed(body string, projects []core.Project) string {
-	lines := strings.Split(body, "\n")
-	if len(lines) < 2 {
-		return body
-	}
-	st := lipgloss.NewStyle().Foreground(a.railColor(projects))
-	knot := a.railKnotIndex(lines)
-
-	out := make([]string, len(lines))
-	for i, line := range lines {
-		glyph := "│"
-		switch {
-		case i == 0:
-			glyph = "╭"
-		case i == len(lines)-1:
-			glyph = "╰"
-		case i == knot:
-			glyph = "├"
-		}
-		out[i] = st.Render(glyph) + " " + line
-	}
-	return strings.Join(out, "\n")
-}
-
-// railKnotIndex acha a linha da barra PROJETOS para o filete marcar ali.
-func (a *App) railKnotIndex(lines []string) int {
-	for i, line := range lines {
-		if strings.Contains(stripANSI(line), "PROJETOS") {
-			return i
-		}
-	}
-	return -1
-}
-
-func (a *App) railColor(projects []core.Project) lipgloss.Color {
-	running, stopped, degraded := countProjectStatuses(projects)
-	switch {
-	case degraded > 0:
-		return ColorWarning
-	case running > 0 && stopped == 0:
-		return ColorSuccess
-	default:
-		return ColorBorder
-	}
-}
-
 func (a *App) renderProjectsFilterLine(width int) string {
 	if a.filterOn {
 		return StyleKey.Render("filter ") + StyleSelected.Render(a.filterInput+"▌")
@@ -299,10 +252,7 @@ func (a *App) renderProjectsList(projects []core.Project, tableW int) string {
 	cols := tableColumns(tableW)
 	viewport := a.dashboardProjectsViewport()
 
-	lines := []string{
-		renderTableHeader(cols),
-		rule(tableW),
-	}
+	lines := []string{renderTableHeader(cols)}
 
 	if len(projects) == 0 {
 		return strings.Join(append(lines, a.renderProjectsEmpty(tableW)...), "\n")
@@ -423,10 +373,11 @@ func renderCells(selected bool, cells []dashCell) string {
 
 // ─── detalhe do selecionado ─────────────────────────────────────────────────
 
-// selectedStripHeight é o piso do painel do selecionado: régua + identidade +
-// stack + runtime + git. Fixo porque dashboardProjectsViewport reserva as
-// linhas antes de saber o que há no projeto sob o cursor.
-const selectedStripHeight = 5
+// selectedStripHeight é o piso do painel do selecionado: a moldura mais a altura
+// do emblema, onde cabem estado, stack, runtime e git. Fixo porque
+// dashboardProjectsViewport reserva as linhas antes de saber o que há no projeto
+// sob o cursor.
+const selectedStripHeight = pixelArtH + 2
 
 // selectedStripHeightFor é a ESCADA DE EXPANSÃO do painel (docs/DESIGN.md §1.6).
 //
@@ -451,11 +402,11 @@ func selectedStripHeightFor(termH, projectCount int) int {
 	}
 	// A lista pede uma linha por projeto mais o cromo fixo; só o que passar
 	// disso é que o painel pode tomar.
-	slack := termH - projectCount - 15
-	if termH >= 44 && slack >= selectedContainerRows+4 {
+	slack := termH - projectCount - 11 - selectedStripHeight
+	if termH >= 44 && slack >= selectedContainerRows+1 {
 		h += selectedContainerRows + 1 // cabeçalho de seção + linhas
 	}
-	if termH >= 54 && slack >= selectedContainerRows+selectedProbeRows+8 {
+	if termH >= 54 && slack >= selectedContainerRows+selectedProbeRows+2 {
 		h += selectedProbeRows + 1
 	}
 	return h
@@ -470,7 +421,7 @@ const (
 // contextual". Ele é o outro lado da lista enxuta: as colunas STACK, CTR e
 // COMMIT saíram da tabela e chegaram aqui, onde cabem inteiras.
 //
-// Três linhas rotuladas, sempre as mesmas três, nesta ordem:
+// Ao lado do emblema da stack, três linhas rotuladas, sempre nesta ordem:
 //
 //	stack    o que este projeto É        todas as stacks, não só a principal
 //	runtime  o que está NO AR            containers, portas/domínios, compose
@@ -486,32 +437,42 @@ func (a *App) renderSelectedStrip(projects []core.Project, width int) []string {
 	p := projects[a.cursor]
 	glyph, dotStyle := statusDot(p.Status, a.animFrame)
 
-	// Identidade: estado + nome + saúde à esquerda, caminho colado à direita.
-	// O caminho corta pela esquerda — a cauda é o que identifica o projeto.
-	left := dotStyle.Render(glyph) + " " + StyleNormal.Bold(true).Render(p.Name) +
-		StyleMuted.Render("  ") + projectStatusStyle(p.Status).Render(projectStatusWord(p.Status))
-	pathW := maxInt(12, width-lipgloss.Width(left)-3)
-	head := joinWithSpacer(left, StyleMuted.Render(elideLeft(shortenPath(p.Path), pathW)), width)
+	// O emblema da stack à esquerda; em tela estreita ele cede aos fatos.
+	inner := width - layoutOverhead
+	var badge []string
+	factW := inner
+	if inner >= 96 {
+		badge = stackBadge(p)
+		factW = inner - pixelArtW - 2
+	}
 
-	rows := []string{
-		rule(width),
-		head,
-		factLine("stack", selectedStackFacts(p), width),
-		factLine("runtime", selectedRuntimeFacts(p), width),
-		factLine("git", selectedGitFacts(p, width), width),
+	// O caminho corta pela esquerda: a cauda é o que identifica o projeto.
+	state := dotStyle.Render(glyph) + " " + projectStatusStyle(p.Status).Render(projectStatusWord(p.Status))
+	pathW := maxInt(12, factW-lipgloss.Width(state)-4)
+	facts := []string{
+		joinWithSpacer("  "+state, StyleMuted.Render(elideLeft(shortenPath(p.Path), pathW)), factW),
+		"",
+		factLine("stack", selectedStackFacts(p), factW),
+		factLine("runtime", selectedRuntimeFacts(p), factW),
+		factLine("git", selectedGitFacts(p, factW), factW),
+		"",
+	}
+	rows := make([]string, len(facts))
+	for i := range facts {
+		rows[i] = facts[i]
+		if badge != nil {
+			rows[i] = badge[i] + "  " + facts[i]
+		}
 	}
 	// Degraus de expansão: só entram quando a altura sobra depois da lista.
-	want := selectedStripHeightFor(a.height, len(projects))
+	want := maxInt(selectedStripHeight, selectedStripHeightFor(a.height, len(projects))) - 2
 	if want > len(rows) {
-		rows = append(rows, a.selectedContainerBlock(p, width, want-len(rows))...)
+		rows = append(rows, a.selectedContainerBlock(p, inner, want-len(rows))...)
 	}
 	if want > len(rows) {
-		rows = append(rows, a.selectedProbeBlock(p, width, want-len(rows))...)
+		rows = append(rows, a.selectedProbeBlock(p, inner, want-len(rows))...)
 	}
-	for len(rows) < want {
-		rows = append(rows, "")
-	}
-	return rows
+	return strings.Split(panelBox(p.Name, insetLines(fitExactLines(rows, want)), width, want+2, false), "\n")
 }
 
 // selectedContainerBlock: os containers do projeto sob o cursor, no mesmo
@@ -849,9 +810,9 @@ func scrollbarColumn(total, viewport, start, rows int) []string {
 // ─── rodapé ─────────────────────────────────────────────────────────────────
 
 func (a *App) renderDashboardFooter(width int) string {
-	inner := maxInt(10, width-2) // StyleStatusBar tem Padding(0, 1)
+	inner := maxInt(10, width-2) // um espaço de cada lado
 	if a.filterOn {
-		return StyleStatusBar.Width(width).Render(fitKeybinds(inner,
+		return commandBar(width, pill("FILTRO", ColorHighlight)+" "+fitKeybinds(inner-9,
 			[2]string{"digite", "filtrar"},
 			[2]string{"ENTER", "aplicar"},
 			[2]string{"ESC", "limpar"},
@@ -861,8 +822,10 @@ func (a *App) renderDashboardFooter(width int) string {
 	// a barra encolhe.
 	tail := fitKeybinds(inner, [2]string{"?", "ajuda"}, [2]string{"q", "sair"})
 	if bot := botIndicator(); bot != "" {
-		tail = bot + StyleMuted.Render(" · ") + tail
+		tail = bot + "  " + tail
 	}
+	mode := pill("LISTA", ColorPrimary)
+	inner -= lipgloss.Width(mode)
 	head := fitKeybinds(inner-lipgloss.Width(tail)-3,
 		[2]string{"↑↓", "navegar"},
 		[2]string{"ENTER", "git"},
@@ -879,9 +842,9 @@ func (a *App) renderDashboardFooter(width int) string {
 		[2]string{"ctrl+t", "relax"},
 	)
 	if head == "" {
-		return StyleStatusBar.Width(width).Render(tail)
+		return onPanel(padRightVisible(mode+" "+tail, width))
 	}
-	return StyleStatusBar.Width(width).Render(joinWithSpacer(head, tail, inner))
+	return onPanel(padRightVisible(mode+" "+joinWithSpacer(head, tail, inner), width))
 }
 
 // botIndicator é o "bot ●" do rodapé quando esta TUI está conectada ao hub
@@ -930,13 +893,13 @@ func fitKeybindsCount(width int, items ...[2]string) (string, int) {
 	for _, it := range items {
 		need := runewidth.StringWidth(it[0]) + 1 + runewidth.StringWidth(it[1])
 		if used > 0 {
-			need += 3
+			need += 2
 		}
 		if used+need > width {
 			break
 		}
 		if used > 0 {
-			b.WriteString(StyleMuted.Render(" · "))
+			b.WriteString("  ")
 		}
 		b.WriteString(keyHint(it[0], it[1]))
 		used += need
@@ -1063,16 +1026,17 @@ func (a *App) dashboardProjectsViewport() int {
 	if h <= 0 {
 		return 6
 	}
-	// Chrome fixo: padding vertical (2) + cabeçalho (2) + faixa do host (2) +
-	// barra da seção (1) + cabeçalho da tabela (1) + régua (1) + rodapé (1) +
-	// 3 linhas em branco.
-	reserved := 13
+	// Chrome fixo: barra de topo (1) + logo e medidores (5) + moldura da lista
+	// (2) + contagem e cabeçalho da tabela (2) + rodapé (1).
+	reserved := 11
 	if a.dashboardCompact() {
-		reserved = 9 // sem faixa do host: os medidores voltam para o canto
+		reserved = 6 // sem o painel do logo: os medidores vão para o topo
+	}
+	if apps := a.renderAppsStrip(a.width); apps != "" {
+		reserved += lipgloss.Height(apps)
 	}
 	// Em tela alta o painel do selecionado é fixo: layout que muda de forma
-	// conforme a lista cresce lê pior do que linhas sempre reservadas. São as
-	// 5 de renderSelectedStrip — régua, identidade e os três fatos rotulados.
+	// conforme a lista cresce lê pior do que linhas sempre reservadas.
 	reserved += selectedStripHeightFor(h, len(a.snapshot.Projects))
 	if v := h - reserved; v > 3 {
 		return v
@@ -1119,17 +1083,12 @@ func statusLabel(s core.ProjectStatus, frame int) string {
 	return glyph + " " + projectStatusWord(s)
 }
 
-// barSolid é a barra de progresso das telas novas: blocos cheios leem em
+// barSolid é a barra de progresso das telas novas: o traço cheio lê em
 // qualquer fonte, ao contrário da Braille de meterBar, que some em 8 colunas.
 // meterBar segue intocada — Git e Docker dependem dela.
 func barSolid(pct float64, width int) string {
 	if width <= 0 {
 		return ""
-	}
-	pct = math.Max(0, math.Min(100, pct))
-	on := int(math.Round(pct / 100 * float64(width)))
-	if on == 0 && pct > 0 {
-		on = 1 // barra vazia com valor > 0 parece bug, não "quase nada"
 	}
 	st := StyleRunning
 	switch {
@@ -1138,7 +1097,18 @@ func barSolid(pct float64, width int) string {
 	case pct >= 50:
 		st = StyleWarning
 	}
-	return st.Render(strings.Repeat("█", on)) + StyleMuted.Render(strings.Repeat("░", width-on))
+	return usageBar(pct, width, st)
+}
+
+// usageBar é o traço cheio sobre o trilho apagado, na cor dada.
+func usageBar(pct float64, width int, st lipgloss.Style) string {
+	pct = math.Max(0, math.Min(100, pct))
+	on := int(math.Round(pct / 100 * float64(width)))
+	if on == 0 && pct > 0 {
+		on = 1 // barra vazia com valor > 0 parece bug, não "quase nada"
+	}
+	return st.Render(strings.Repeat("━", on)) +
+		lipgloss.NewStyle().Foreground(ColorBorder).Render(strings.Repeat("─", width-on))
 }
 
 func filterNestedProjects(projects []core.Project) []core.Project {
@@ -1203,5 +1173,5 @@ func (a *App) renderAppsStrip(width int) string {
 		cells = append(cells, [2]string{app.Key, app.Name})
 	}
 	inner := maxInt(10, width-2)
-	return StyleStatusBar.Width(width).Render(fitKeybindsWrap(inner, 2, cells...))
+	return commandBar(width, fitKeybindsWrap(inner, 2, cells...))
 }

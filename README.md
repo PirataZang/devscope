@@ -134,7 +134,7 @@ Coleta concorrente,<br>UI sobre snapshot imutável
   (<kbd>Ctrl</kbd>+<kbd>P</kbd>) para pular direto para um projeto.
 - 🧭 **Módulos do projeto** — <kbd>Tab</kbd> passa por Git, Worktrees, Tarefas, Containers, API e Database. Só
   aparecem os módulos que fazem sentido para aquele projeto.
-- ❓ **Ajuda** (<kbd>?</kbd>) com todos os atalhos agrupados por cor, e **12 temas**
+- ❓ **Ajuda** (<kbd>?</kbd>) com todos os atalhos agrupados por cor, e **15 temas**
   (<kbd>Shift</kbd>+<kbd>T</kbd>) com preview na hora.
 
 ---
@@ -333,7 +333,7 @@ não mostra a aba de containers (<kbd>t</kbd> mostra todos). A cor é a cor da c
 <sub>
 
 **Também no pacote:** health checks HTTP/TCP · validade de SSL (Let's Encrypt) · portas abertas ·
-workers PM2 · `docker compose up/down/restart` · deploy com confirmação · 12 temas · Git Graph
+workers PM2 · `docker compose up/down/restart` · deploy com confirmação · 15 temas · Git Graph
 
 </sub>
 </div>

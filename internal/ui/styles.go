@@ -57,7 +57,7 @@ var (
 			Padding(1, 2)
 
 	StyleInnerPanel = lipgloss.NewStyle().
-			Border(lipgloss.NormalBorder()).
+			Border(lipgloss.RoundedBorder()).
 			BorderForeground(ColorBorder).
 			Padding(0, 1)
 

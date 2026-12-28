@@ -295,12 +295,12 @@ func (a *App) renderNgrokNav(width int) string {
 			label = fmt.Sprintf(" %d %s %d ", i+1, n, counts[i])
 		}
 		if ngrokSubTab(i) == a.ngrokSubTab {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	left := strings.Join(parts, StyleMuted.Render("│"))
+	left := strings.Join(parts, " ")
 
 	online, offline := a.ngrokCounts()
 	var chips []string

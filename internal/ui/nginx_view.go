@@ -105,12 +105,12 @@ func (a *App) renderNginxRuler(width int) string {
 			label = fmt.Sprintf(" %d %s %d ", i+1, v.label(), len(a.nginxCurrentList()))
 		}
 		if v == a.nginxView {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	left := strings.Join(parts, StyleMuted.Render("│"))
+	left := strings.Join(parts, " ")
 
 	right := a.nginxRulerStatus()
 	if right == "" || lipgloss.Width(left)+lipgloss.Width(right)+2 > width {
@@ -199,7 +199,7 @@ func (a *App) renderNginxCommandBar(width int) string {
 		items = append(items, [2]string{"A", scope})
 	}
 	items = append(items, [2]string{"R", "reescanear"}, [2]string{"esc", "voltar"})
-	return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+	return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 }
 
 // renderNginxRoutesView: lista à esquerda, arquivo selecionado à direita. Em

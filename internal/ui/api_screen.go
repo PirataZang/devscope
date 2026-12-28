@@ -652,7 +652,7 @@ func (a *App) renderApiCommandBar(width int) string {
 		if a.apiFocus == apiFocusSection && (a.apiSection == apiSecParams || a.apiSection == apiSecHeaders) {
 			items = append(items, [2]string{"tab", "chave/valor"})
 		}
-		return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+		return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 	}
 
 	items = append(items,
@@ -701,7 +701,7 @@ func (a *App) renderApiCommandBar(width int) string {
 		[2]string{",/.", "histórico"},
 		[2]string{"esc", "voltar"},
 	)
-	return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+	return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 }
 
 // ── Utilidades ────────────────────────────────────────────────────────────────

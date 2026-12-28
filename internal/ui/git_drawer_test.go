@@ -35,8 +35,8 @@ func drawerApp(w, h int) (*App, *core.Project) {
 func TestGitDefaultScreenHasNoDrawerBoxes(t *testing.T) {
 	a, p := drawerApp(140, 44)
 	got := stripANSI(a.renderGitTab(p))
-	if strings.Count(got, "┌─") > 3 {
-		t.Fatalf("caixas demais na tela padrão (%d):\n%s", strings.Count(got, "┌─"), got)
+	if strings.Count(got, "╭─ ") > 3 {
+		t.Fatalf("caixas demais na tela padrão (%d):\n%s", strings.Count(got, "╭─ "), got)
 	}
 	for _, gone := range []string{"LOG DE COMANDOS", "STASHES"} {
 		if strings.Contains(got, gone) {

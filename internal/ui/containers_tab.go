@@ -377,7 +377,7 @@ func (a *App) renderContainersCommandBar(width int) string {
 		{"A", scope},
 		{"v", only},
 	}
-	return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+	return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 }
 
 func (a *App) renderContainersNotif() string {

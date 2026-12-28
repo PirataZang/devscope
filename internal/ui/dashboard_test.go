@@ -302,7 +302,7 @@ func TestCurrentProjectUsesPathWhenIDsAreEmpty(t *testing.T) {
 
 func TestOverlayCenteredRendersPopup(t *testing.T) {
 	background := strings.Repeat("background\n", 10)
-	got := overlayCentered(background, "┌────┐\n│help│\n└────┘", 30, 10)
+	got := overlayCentered(background, "╭─ ───┐\n│help│\n└────┘", 30, 10)
 	if !strings.Contains(got, "│help│") {
 		t.Fatal("popup was not rendered")
 	}
@@ -752,7 +752,7 @@ func TestContainerLogsUseDedicatedFullScreen(t *testing.T) {
 		t.Fatalf("linhas devem vir numeradas:\n%s", stripANSI(got))
 	}
 	// A coluna AÇÕES virou barra larga no rodapé.
-	if strings.Contains(stripANSI(got), "┌─AÇÕES") {
+	if strings.Contains(stripANSI(got), "╭─ AÇÕES") {
 		t.Fatalf("coluna AÇÕES não deveria mais roubar largura:\n%s", stripANSI(got))
 	}
 	if lipgloss.Width(got) > a.width+2 {
@@ -821,7 +821,7 @@ func TestContainerStatsDashboard(t *testing.T) {
 		}
 	}
 	// A coluna AÇÕES e o rodapé duplicado saíram: os comandos vêm da barra larga.
-	if strings.Contains(got, "┌─AÇÕES") {
+	if strings.Contains(got, "╭─ AÇÕES") {
 		t.Fatal("stats screen must use the shared command bar, not an AÇÕES column")
 	}
 	if strings.Contains(got, "CPU (%):") {

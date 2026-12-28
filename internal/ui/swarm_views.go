@@ -191,12 +191,12 @@ func (a *App) renderSwarmKindTabs(width int) string {
 			label = fmt.Sprintf(" %d %s %d ", i+1, name, n)
 		}
 		if k == a.swarmKind {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	left := strings.Join(parts, StyleMuted.Render("│"))
+	left := strings.Join(parts, " ")
 
 	ok, degraded, down := a.swarmServiceHealth()
 	var chips []string

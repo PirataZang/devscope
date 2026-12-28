@@ -297,12 +297,12 @@ func (a *App) renderCFNav(width int) string {
 			label = fmt.Sprintf(" %d %s %d ", i+1, n, counts[i])
 		}
 		if cfSubTab(i) == a.cfSubTab {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	left := strings.Join(parts, StyleMuted.Render("│"))
+	left := strings.Join(parts, " ")
 
 	online, offline := a.cfCounts()
 	var chips []string

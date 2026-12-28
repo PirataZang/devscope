@@ -391,12 +391,12 @@ func (a *App) renderGHAKindTabs(width int) string {
 	for _, k := range []ghaKind{ghaKindProcesses, ghaKindRuns, ghaKindWorkflows} {
 		label := fmt.Sprintf(" %s %s %d ", keys[k], strings.ToUpper(k.String()), counts[k])
 		if k == a.ghaKind {
-			parts = append(parts, StyleSelected.Render(label))
+			parts = append(parts, a.tabLabel(label, true))
 		} else {
 			parts = append(parts, StyleMuted.Render(label))
 		}
 	}
-	left := strings.Join(parts, StyleMuted.Render("│"))
+	left := strings.Join(parts, " ")
 
 	running, ok, fail, other := a.ghaCounters()
 	var chips []string

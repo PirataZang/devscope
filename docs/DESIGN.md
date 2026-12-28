@@ -17,7 +17,7 @@ código: aqui a unidade é a **célula do terminal**, o refresh é um **tick de
 | Princípio | O que significa na prática |
 |-----------|----------------------------|
 | **Uma informação, um lugar** | Nome, status e caminho do projeto aparecem **uma vez** por tela. Repetir na barra lateral, no cabeçalho e num box "DETALHES" é o erro mais comum. |
-| **A tela inteira é o painel** | Nada de moldura arredondada externa: ela custa 2 colunas e 2 linhas e não separa nada quando o conteúdo ocupa tudo. |
+| **A tela inteira é o painel** | Nada de moldura em volta da tela toda: ela custa 2 colunas e 2 linhas e não separa nada quando o conteúdo ocupa tudo. |
 | **Conteúdo ganha da decoração** | Se um elemento não responde a uma pergunta que o usuário faria, ele sai. Card com um número só é decoração. |
 | **A estrutura aparece sozinha** | Alinhamento e realce por tipo de conteúdo, não parágrafos de legenda. |
 | **Nada de placeholder** | "notas locais em breve", "MÓDULOS ATIVOS (vazio)" não entram no binário. Se não há dado, o estado vazio diz o que fazer. |
@@ -44,6 +44,11 @@ de cima não separar:**
 | 5 | `panelBox(título, linhas, l, a, foco)` | 2 linhas + 2 colunas | área interativa, foco visível, conteúdo complexo |
 
 Duas informações serem diferentes **não** é motivo para uma caixa.
+
+A moldura é arredondada e o título respira: `╭─ LISTA · 7 ───╮`. O painel com o
+teclado leva a borda em **degradê** (`ColorPrimary` → `ColorHighlight`); os
+outros ficam em `ColorBorder`. O trilho lateral usa a mesma moldura (`framed`)
+na cor do módulo, com a marca e a versão no título.
 
 ```
 sectionHeader("BRANCHES", 40, ColorWarning)
@@ -142,17 +147,17 @@ mão).
 O padrão de toda tela que é **uma lista e o item sob o cursor**:
 
 ```
-┌─LISTA · 7 · ↓4──────────────────────────────────┐   ← pede a altura que precisa
+╭─ LISTA · 7 · ↓4 ────────────────────────────────╮   ← pede a altura que precisa
 │ ⣴⣾⣦ svc      img:latest    3.1%   220M      2h  │
-└─────────────────────────────────────────────────┘
+╰─────────────────────────────────────────────────╯
 ──────────────────────────────────────────────────    ← detalhe começa numa régua
 ⣴⣾⣦ svc   running   img:latest                ⧗ 2h    identidade
-  portas   :80 → 80/tcp · :443 → 443/tcp             ┐ factLine (§1.1)
-  recursos CPU 12% ⣤⣦ · MEM 400M ⣴⣤ · NET 1.2MB     ┘
-┌─LOGS · svc──────────────────────────────────────┐   ← a ÚNICA caixa do detalhe
+  portas   :80 → 80/tcp · :443 → 443/tcp             ╮ factLine (§1.1)
+  recursos CPU 12% ⣤⣦ · MEM 400M ⣴⣤ · NET 1.2MB     ╯
+╭─ LOGS · svc ────────────────────────────────────╮   ← a ÚNICA caixa do detalhe
 │ ...                                             │
 │ 2026/09/10 10:23:02 [error] upstream timed out  │   ← cauda encostada embaixo
-└─────────────────────────────────────────────────┘
+╰─────────────────────────────────────────────────╯
  enter portas · m detalhe · e shell · s parar …       ← barra de comandos
 ```
 
@@ -225,7 +230,6 @@ Dez dos quinze módulos abrem numa tela de antes-de-entrar. Ela responde a
 
 ```
 ⇪ NGROK   ~/projetos/portfolio-main                    ⣴⣾⣦⡀ Running  ⣤ ok
-                                            ← a faixa começa a 1/4 da altura
 
 
 ══════════════════════════════════════════════════════════════════════════  ← régua da cor do módulo
@@ -240,6 +244,10 @@ Dez dos quinze módulos abrem numa tela de antes-de-entrar. Ela responde a
 ```
 
 Preencha `moduleLanding` em `internal/ui/module_landing.go`; o desenho é um só.
+
+Com 72 colunas ou mais e 18 linhas ou mais, a ilustração do módulo (§7.1) ocupa a
+esquerda da faixa e a identidade, a nota e os fatos ficam ao lado dela. Abaixo
+disso ela sai e o texto volta para a margem.
 
 ### Por que faixa, e não cartão
 
@@ -363,8 +371,8 @@ Altura extra vira **detalhe do projeto sob o cursor**, não vão:
 
 | altura | o painel ganha |
 |---|---|
-| `< 32` | nada — a lista leva tudo |
-| `>= 32` | os três fatos: stack · runtime · git |
+| `< 28` | nada, e o logo com os medidores sai: CPU, RAM e DISK vão para a barra de topo |
+| `>= 32` | o emblema e os três fatos: stack · runtime · git |
 | `>= 44` | + os containers do projeto, um por linha |
 | `>= 54` | + as probes de saúde |
 
@@ -401,13 +409,13 @@ Toda tela de módulo tem quatro faixas, nesta ordem:
 
 ```
 ▣ MÓDULO   identidade   ⣷⣄⣀⣀⣴ estado            contexto  ·  contexto  ·  hh:mm:ss
- 1 ABA │ 2 ABA │ 3 ABA │ 4 ABA │ 5 ABA                              indicador de estado
-┌─TÍTULO · 40 linhas · 12 erros────────────────────────────────────────────────────┐
+ 1 ABA   2 ABA   3 ABA   4 ABA   5 ABA                              indicador de estado
+╭─ TÍTULO · 40 linhas · 12 erros ──────────────────────────────────────────────────╮
 │  1 │ conteúdo                                                                    │
 │  2 │ conteúdo                                                                    │
-└──────────────────────────────────────────────────────────────────────────────────┘
+╰──────────────────────────────────────────────────────────────────────────────────╯
 
- 1-5 abas · ↑↓ rolar · ←→ lateral · / buscar · r recarregar · esc voltar
+ 1-5 abas  ↑↓ rolar  ←→ lateral  / buscar  r recarregar  esc voltar
 ```
 
 1. **Cabeçalho de identificação** — quem é, como está, onde escuta. Uma linha.
@@ -465,7 +473,7 @@ if compact { // width < 78: só o número, exceto a ativa
 }
 ```
 
-Separador `│` em `StyleMuted`, aba ativa em `StyleSelected`. A aba ativa **nunca**
+Um espaço entre as abas; a ativa é uma pílula na cor do módulo (`a.tabLabel`) e **nunca**
 é truncada, mesmo no modo compacto.
 
 ### 2.3 Barra de comandos
@@ -474,8 +482,13 @@ Substitui a coluna vertical "AÇÕES", que espremia 17–20 atalhos truncados em
 17 colunas e roubava largura do conteúdo.
 
 ```go
-return StyleStatusBar.Width(width).Render(fitKeybindsWrap(maxInt(10, width-2), 2, items...))
+return commandBar(width, fitKeybindsWrap(maxInt(10, width-2), 2, items...))
 ```
+
+- `commandBar` repõe o fundo depois de cada trecho colorido; com `Style.Render`
+  a barra saía em retalhos.
+- A barra de status começa com a pílula do módulo (`modeLabel`), e as dicas se
+  separam por dois espaços.
 
 - `fitKeybindsWrap(width, maxLines, items...)` quebra em até 2 linhas e descarta
   o que não couber, começando pelo fim da lista — ordene por importância.
@@ -693,13 +706,28 @@ nem emoji.
 
 - **Nunca hardcode hex.** Use os tokens (`ColorAccent`, `ColorDanger`, …) e os
   estilos (`StyleNormal`, `StyleMuted`, `StyleHealthy`, `StyleWarning`,
-  `StyleUnhealthy`, `StyleSelected`, `StyleKey`, `StyleSection`, …). São 12 temas;
-  hex fixo quebra 11 deles.
+  `StyleUnhealthy`, `StyleSelected`, `StyleKey`, `StyleSection`, …). São 15 temas;
+  hex fixo quebra 14 deles.
 - Cor de destaque do módulo: `tabAccentColor(TabX)`.
 - Semântica: verde = saudável, amarelo = atenção/transição, vermelho = parado ou
   quebrado, cinza = inexistente/ocioso, azul = informação e política.
 - Registro que **não pertence ao projeto aberto** (visão `Shift+A`) mostra o nome
   do projeto em amarelo. Órfão (`ProjectPath == ""`) também conta como de fora.
+
+### 7.1 Ilustrações em pixel (`internal/ui/pixel.go`)
+
+Cada módulo tem um ícone de 16×12 pixels; duas linhas de pixels viram uma de
+`▀`, então ele ocupa 16 colunas por 6 linhas.
+
+- O mapa usa letras, e cada letra é um **papel do tema** (`inkFor`): `a` cor do
+  módulo, `b` sombra, `l` luz, `w` texto, `d` painel, `m` apagado, `s` `y` `r`
+  verde, amarelo e vermelho. Nenhum hex, então o ícone muda com o tema.
+- Ele aparece uma vez por tela: na faixa de abertura (§1.5) ou, nos módulos que
+  não têm faixa (`tabHasLanding`), no pé do trilho lateral quando sobra altura.
+- Na tela inicial, o projeto selecionado leva o emblema da stack (`stackBadge`):
+  a sigla em pixel sobre a cor dela.
+- Ilustração é a primeira a sair quando falta espaço. Módulo novo precisa de uma
+  entrada em `tabArts`; `pixel_test.go` cobra.
 
 ---
 
@@ -717,7 +745,7 @@ O maior gerador de bug visual neste projeto.
 4. **Evite glifo de largura ambígua.** `⚡ ☰ 🔀 🔒 📄 🍒` são medidos como 2
    colunas pelas libs e desenhados como 1 pela maioria dos terminais — a linha
    inteira sai desalinhada. Substituídos por `⇅ ≡ ⑂ ⚿ ⊕`. Braille e caixa
-   (`─ │ ┌ ╭ █`) são seguros.
+   (`─ │ ╭ ╯ █ ▀`) são seguros.
    O vocabulário permitido está em `glyphVocabulary` e o banido em `glyphBanned`
    (`foundation.go`). `foundation_test.go` varre o código-fonte: glifo banido não
    volta por um módulo novo, e glifo novo só entra se medir 1 coluna nas **duas**
@@ -777,7 +805,7 @@ cobra as três.
 | Card KPI com um número | Régua de contadores (§5) |
 | Coluna vertical "AÇÕES" | Barra de comandos larga (§2.3) |
 | Mesmo dado em 3 lugares | Escolha um; apague os outros |
-| Moldura arredondada envolvendo a tela toda | Sem moldura externa |
+| Moldura envolvendo a tela toda | Sem moldura externa |
 | Painel "INSPECT" que só repete atalhos | Apagar |
 | Conteúdo de exemplo / "em breve" | Não entra |
 | Emoji como ícone | Glifo de 1 coluna (§8.4) |
@@ -866,7 +894,8 @@ Os **modais** são um padrão à parte e não mudam junto com a tela que os abre
 os de Git (criar branch, commit, rename, delete), o assistente de nova rota do
 Nginx (`tunnelModalBox`) e as confirmações de exclusão
 (`renderTunnelDeleteConfirmBox`). Eles já são consistentes entre si — mexer em
-um só quebra essa consistência.
+um só quebra essa consistência. Ao abrir um modal, `overlayCentered` apaga a
+tela de trás.
 
 A **landing de módulo** foi convertida em 2026-09-10 (§1.5): as treze passaram
 juntas, que era a condição para não deixar uma diferente das outras. O trilho

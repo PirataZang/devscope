@@ -368,7 +368,7 @@ func (a *App) renderHelpScreen(background string) string {
 
 	header := a.renderHelpHeader(w)
 	ruler := a.renderHelpRuler(groups, w)
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2,
 		[2]string{"1-" + fmt.Sprint(len(groups)), "grupos"},
 		[2]string{"←→", "grupo"},
 		[2]string{"↑↓", "rolar"},
@@ -411,7 +411,7 @@ func (a *App) renderHelpRuler(groups []helpGroup, width int) string {
 		}
 		parts = append(parts, lipgloss.NewStyle().Foreground(g.color).Render(label))
 	}
-	return padRightVisible(strings.Join(parts, StyleMuted.Render("│")), width)
+	return padRightVisible(strings.Join(parts, " "), width)
 }
 
 func (a *App) renderHelpBody(g helpGroup, width, height int) string {

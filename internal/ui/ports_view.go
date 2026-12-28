@@ -249,7 +249,7 @@ func (a *App) renderPortsView() string {
 	h := maxInt(12, a.height)
 
 	head := a.renderPortsHeader(w)
-	cmdBar := StyleStatusBar.Width(w).Render(fitKeybindsWrap(maxInt(10, w-2), 2,
+	cmdBar := commandBar(w, fitKeybindsWrap(maxInt(10, w-2), 2,
 		[2]string{"enter", "abrir projeto"},
 		[2]string{"x", "encerrar"},
 		[2]string{"o", "browser"},
