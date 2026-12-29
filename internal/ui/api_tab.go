@@ -59,7 +59,7 @@ func (a *App) initApiTab(p *core.Project) {
 	}
 }
 
-// enterApiTab selects TOOLS → API landing (sidebar + right pane). Enter opens the client.
+// enterApiTab selects TOOLS → API landing. Enter opens the client.
 func (a *App) enterApiTab(_ *core.Project) {
 	a.tab = TabAPI
 	a.tabCursor = 0

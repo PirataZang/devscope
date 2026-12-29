@@ -317,10 +317,10 @@ func framed(title string, body []string, innerW, innerH int, focused bool, from,
 //	faixa      quando                        o que muda
 //	─────────  ────────────────────────────  ──────────────────────────────────
 //	tiny       altura < 22                   VS Code / split curto: sem espaçador,
-//	                                         sidebar de 16 col, sem linha de branch
+//	                                         só projeto e módulos no cabeçalho
 //	compact    altura < 34 ou largura < 110  medidores voltam para o canto,
-//	                                         sidebar de 20 col, dicas encurtadas
-//	full       o resto                       faixa de host própria, sidebar de 26
+//	                                         cabeçalho de 2 linhas, dicas encurtadas
+//	full       o resto                       cabeçalho com ilustração (headerArt)
 //
 // dashboardCompact é a mesma ideia na tela inicial, com o corte na altura em
 // que a faixa de medidores deixa de pagar a linha que ocupa.

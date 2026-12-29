@@ -18,20 +18,20 @@ func helpTestApp(w, h int) *App {
 	}
 }
 
-// Cada grupo usa a cor que tem na barra lateral: quem procura o comando do Git
+// Cada grupo usa a cor que tem no cabeçalho: quem procura o comando do Git
 // procura no amarelo, onde o módulo mora.
 func TestHelpGroupsMatchSidebarColors(t *testing.T) {
 	want := map[string]lipgloss.Color{}
-	for _, g := range sidebarGroups() {
+	for _, g := range navGroups() {
 		want[g.title] = g.color
 	}
 	for _, g := range helpGroups() {
 		if g.title == "GERAL" {
-			continue // não é um grupo da sidebar; é o global da aplicação
+			continue // não é um grupo do cabeçalho; é o global da aplicação
 		}
 		c, ok := want[g.title]
 		if !ok {
-			t.Fatalf("grupo %q não existe na barra lateral", g.title)
+			t.Fatalf("grupo %q não existe no cabeçalho", g.title)
 		}
 		if g.color != c {
 			t.Fatalf("grupo %q: cor %v, sidebar usa %v", g.title, g.color, c)

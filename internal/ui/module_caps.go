@@ -13,14 +13,14 @@ import (
 
 // Capacidades do projeto — quais módulos fazem sentido para o que está aberto.
 //
-// A sidebar listava os quinze módulos sempre, em todo projeto. Num projeto Go
+// O cabeçalho listava os quinze módulos sempre, em todo projeto. Num projeto Go
 // sem Docker, sem Jenkins e sem túnel isso é uma lista de coisas que não
 // existem: o usuário lê quinze linhas para achar as três que usa.
 //
 // O DevScope já tinha uma descoberta de capacidade — probeToolLanding, em
 // landing_probe.go —, mas ela é PREGUIÇOSA e POR ABA: só roda quando você já
 // entrou no módulo. Serve para a landing do módulo dizer "kubectl não está
-// instalado"; não serve para a sidebar, que precisa saber ANTES de você ir lá.
+// instalado"; não serve para o cabeçalho, que precisa saber ANTES de você ir lá.
 //
 // Então aqui existe uma segunda descoberta, deliberadamente mais burra e mais
 // barata: só exec.LookPath e os.Stat. Nenhum processo é criado, nenhuma rede é
@@ -41,7 +41,7 @@ type moduleCaps struct {
 	on    map[Tab]bool
 }
 
-// relevant diz se o módulo entra na sidebar. Antes da sondagem responder,
+// relevant diz se o módulo entra no cabeçalho. Antes da sondagem responder,
 // tudo é relevante.
 func (c moduleCaps) relevant(t Tab) bool {
 	if !c.ready {
@@ -146,12 +146,12 @@ func (a *App) handleModuleCapsMsg(msg moduleCapsMsg) {
 	a.moduleCaps = moduleCaps{path: msg.path, ready: true, on: msg.on}
 }
 
-// ─── o que a sidebar e o teclado enxergam ───────────────────────────────────
+// ─── o que o cabeçalho e o teclado enxergam ───────────────────────────────────
 
-// tabVisible: o módulo aparece na sidebar e entra no ciclo do `tab`.
+// tabVisible: o módulo aparece no cabeçalho e entra no ciclo do `tab`.
 //
 // A aba ATIVA é sempre visível, mesmo irrelevante — você pode ter chegado nela
-// pelo modo "mostrar todos, e a sidebar não pode apagar a linha de onde você
+// pelo modo "mostrar todos, e o cabeçalho não pode apagar a linha de onde você
 // está.
 func (a *App) tabVisible(t Tab) bool {
 	if t == a.tab || a.showAllModules {
@@ -161,7 +161,7 @@ func (a *App) tabVisible(t Tab) bool {
 }
 
 // visibleTabs é a ordem de navegação do `tab`/`shift+tab`: só o que está na
-// tela. Ciclar por módulo invisível faria a seleção sumir da sidebar.
+// tela. Ciclar por módulo invisível faria a seleção sumir do cabeçalho.
 func (a *App) visibleTabs() []Tab {
 	out := make([]Tab, 0, len(AllTabs))
 	for _, t := range AllTabs {

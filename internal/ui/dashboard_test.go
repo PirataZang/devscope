@@ -299,7 +299,7 @@ func TestOverlayCenteredRendersPopup(t *testing.T) {
 
 func TestProjectSidebarShowsVerticalTabs(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabOverview}
-	got := a.renderProjectSidebar()
+	got := a.renderProjectHeader()
 	plain := stripANSI(got)
 
 	for _, want := range []string{
@@ -310,7 +310,6 @@ func TestProjectSidebarShowsVerticalTabs(t *testing.T) {
 		"Swarm", "Kubernetes",
 		"Ngrok", "CF Tunnel",
 		"API", "Database",
-		"tab · shift+tab",
 	} {
 		if !strings.Contains(plain, want) {
 			t.Fatalf("missing %q in sidebar: %q", want, plain)
@@ -327,9 +326,9 @@ func TestProjectSidebarShowsVerticalTabs(t *testing.T) {
 			t.Fatalf("host stats %q devem ficar só no dashboard: %q", ban, plain)
 		}
 	}
-	// One outer rail (single top border), not 7 stacked cards.
+	// Uma moldura só, não um cartão por grupo.
 	if strings.Count(plain, "╭") != 1 && strings.Count(plain, "┌") != 1 {
-		t.Fatalf("expected one sidebar rail box: %q", plain)
+		t.Fatalf("expected one header box: %q", plain)
 	}
 }
 
@@ -348,7 +347,7 @@ func TestProjectSidebarShowsLiveMeta(t *testing.T) {
 		selectedProject: &p,
 		snapshot:        core.Snapshot{Projects: []core.Project{p}},
 	}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "devscope") {
 		t.Fatalf("app brand missing: %q", got)
 	}
@@ -368,23 +367,6 @@ func TestProjectSidebarShowsLiveMeta(t *testing.T) {
 		if strings.Contains(got, ban) {
 			t.Fatalf("host stats %q devem ficar só no dashboard: %q", ban, got)
 		}
-	}
-}
-
-func TestProjectPanelKeepsFixedHeight(t *testing.T) {
-	a := &App{}
-	var body []string
-	for i := 0; i < 30; i++ {
-		body = append(body, fmt.Sprintf("line %d", i))
-	}
-	content := StylePanel.Width(54).Render(strings.Join(body, "\n"))
-
-	got := a.renderProjectPanel(content, lipgloss.Width(content), 12)
-	if lipgloss.Height(got) != 12 {
-		t.Fatalf("expected fixed height 12, got %d", lipgloss.Height(got))
-	}
-	if !strings.Contains(got, "linhas") {
-		t.Fatal("expected overflow indicator")
 	}
 }
 
@@ -465,7 +447,7 @@ func TestMetricUsageStyleThresholds(t *testing.T) {
 	}
 }
 
-func TestTinySidebarFitsPanelHeight(t *testing.T) {
+func TestTinyHeaderLeavesRoomForPanel(t *testing.T) {
 	project := core.Project{Path: "/projects/app", Name: "app"}
 	a := &App{
 		width:           120,
@@ -475,10 +457,9 @@ func TestTinySidebarFitsPanelHeight(t *testing.T) {
 		selectedProject: &project,
 		snapshot:        core.Snapshot{Projects: []core.Project{project}},
 	}
-	panelH := a.projectPanelHeight()
-	side := a.renderProjectSidebar()
-	if lipgloss.Height(side) > panelH {
-		t.Fatalf("sidebar height %d exceeds panel %d", lipgloss.Height(side), panelH)
+	side := a.renderProjectHeader()
+	if got := lipgloss.Height(side) + a.projectPanelHeight(); got >= a.height {
+		t.Fatalf("cabeçalho e painel somam %d linhas em %d", got, a.height)
 	}
 	plain := stripANSI(side)
 	if strings.Contains(plain, "RESUMO") {
@@ -496,11 +477,11 @@ func TestOverviewCompactOnShortTerminal(t *testing.T) {
 		Git: &core.GitInfo{IsRepo: true, Branch: "main", LastCommit: "abc1234"},
 	}
 	a := &App{
-		width: 100, height: 18, tab: TabOverview,
+		width: 100, height: 18, view: ViewProject, tab: TabOverview, overviewDetail: true,
 		selectedProject: &project,
 		snapshot:        core.Snapshot{Projects: []core.Project{project}},
 	}
-	got := stripANSI(a.renderOverviewTab(&project))
+	got := stripANSI(a.renderProject())
 	if strings.Contains(got, "NOTAS") || strings.Contains(got, "AÇÕES RÁPIDAS") {
 		t.Fatalf("short overview should omit right rail: %q", got)
 	}
@@ -651,17 +632,6 @@ func TestContainerDetailActiveTabNeverTruncated(t *testing.T) {
 		if lipgloss.Width(got) > 36 {
 			t.Fatalf("régua estourou 36 na aba %s: %d", tab.shortLabel(), lipgloss.Width(got))
 		}
-	}
-}
-
-func TestFitProjectPanelKeepsExactHeight(t *testing.T) {
-	content := StylePanel.Render(strings.Repeat("line\n", 30))
-	got := fitProjectPanel(content, lipgloss.Width(content), 12)
-	if lipgloss.Height(got) != 12 {
-		t.Fatalf("panel height %d, expected 12", lipgloss.Height(got))
-	}
-	if strings.Contains(got, "linhas") {
-		t.Fatal("docker detail must not use the outer scroll indicators")
 	}
 }
 

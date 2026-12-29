@@ -184,7 +184,7 @@ func (a *App) renderGitTab(p *core.Project) string {
 	if drawerH > 0 {
 		switch a.gitDrawer {
 		case gitDrawerLog:
-			a.gitCmdLogRelY = chromeH + topH + filesH
+			a.gitCmdLogRelY = a.headerHeight() + chromeH + topH + filesH
 			parts = append(parts, a.renderGitCommandLog(w, drawerH))
 		case gitDrawerStash:
 			parts = append(parts, a.renderGitStashPanel(g, w, drawerH))
@@ -871,9 +871,8 @@ func (a *App) handleGitMouseClick(msg tea.MouseMsg) {
 	if msg.Action != tea.MouseActionPress || msg.Button != tea.MouseButtonLeft {
 		return
 	}
-	relX := msg.X - a.gitCmdLogOffsetX
 	relY := msg.Y - a.gitCmdLogRelY
-	if relX < 0 || relY < 1 {
+	if relY < 1 {
 		return
 	}
 	// title row = 0 relative inside box; content starts at +1

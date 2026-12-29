@@ -27,7 +27,7 @@ func TestAllTabsIncludesJenkins(t *testing.T) {
 
 func TestJenkinsSidebar(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabJenkins}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "Jenkins") {
 		t.Fatalf("sidebar missing Jenkins: %q", got)
 	}

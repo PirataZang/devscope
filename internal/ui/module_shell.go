@@ -44,21 +44,26 @@ func (a *App) moduleSize() (width, height int) {
 }
 
 // renderModuleContext é a barra de topo de todo módulo. Antes repetia
-// "Projeto X  Ambiente Y  Servidor Z" — X e Y já estão na sidebar e "Ambiente"
-// rotulava o nome da branch. Agora identifica o módulo e o projeto aberto.
+// "Projeto X  Ambiente Y  Servidor Z", e "Ambiente" rotulava o nome da branch.
+// Embaixo do cabeçalho do projeto, que já traz pasta e estado, fica só o módulo.
 func (a *App) renderModuleContext(p *core.Project, width int, module, status string) string {
 	accent := lipgloss.NewStyle().Foreground(tabAccentColor(a.tab)).Bold(true)
 	left := accent.Render(tabGlyph(a.tab) + " " + strings.ToUpper(module))
-	if p != nil {
+	if p != nil && !a.underHeader {
 		left += StyleMuted.Render("   " + truncate(shortenPath(p.Path), maxInt(12, width/3)))
 	}
 
 	right := ""
 	if p != nil {
-		right = projectStatusStyle(p.Status).Render(statusLabel(p.Status, a.animFrame)) +
-			StyleMuted.Render("  ") + healthChip(p.Health, a.animFrame)
+		if !a.underHeader {
+			right = projectStatusStyle(p.Status).Render(statusLabel(p.Status, a.animFrame)) +
+				StyleMuted.Render("  ") + healthChip(p.Health, a.animFrame)
+		}
 		if up := projectUptime(p, a.snapshot.HostMetrics.Uptime); up != "" {
-			right += StyleMuted.Render("  ⧗ " + up)
+			if right != "" {
+				right += "  "
+			}
+			right += StyleMuted.Render("⧗ " + up)
 		}
 	}
 	if status = strings.TrimSpace(status); status != "" {
@@ -70,7 +75,10 @@ func (a *App) renderModuleContext(p *core.Project, width int, module, status str
 			} else if lipgloss.Width(status) > room {
 				status = ansi.Truncate(status, room, "…")
 			}
-			right = status + StyleMuted.Render("   ") + right
+			if right != "" {
+				status += "   "
+			}
+			right = status + right
 		}
 	}
 	if right == "" {

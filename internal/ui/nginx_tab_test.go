@@ -235,7 +235,7 @@ func TestNginxShowAllScansOtherProjects(t *testing.T) {
 
 func TestNginxSidebarKey(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabNginx}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "Nginx") {
 		t.Fatalf("sidebar missing Nginx: %q", got)
 	}

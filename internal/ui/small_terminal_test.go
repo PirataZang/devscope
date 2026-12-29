@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/charmbracelet/lipgloss"
@@ -40,17 +41,37 @@ func TestViewFitsSmallTerminal(t *testing.T) {
 	}
 }
 
-// The active module must stay visible when the rail is taller than the terminal.
-func TestSidebarKeepsActiveTabVisible(t *testing.T) {
-	rows := []string{"a", "b", "c", "d", "e", "f"}
-	got := sidebarWindow(rows, 5, 3)
-	if len(got) != 3 || got[2] != "f" {
-		t.Fatalf("focus at end: %v", got)
+// O módulo ativo continua na faixa quando a lista não cabe na largura.
+func TestHeaderKeepsActiveTabVisible(t *testing.T) {
+	for _, sz := range responsiveSizes {
+		for _, all := range []bool{false, true} {
+			for _, tab := range AllTabs {
+				a := responsiveApp(sz[0], sz[1])
+				a.view, a.tab, a.showAllModules, a.overviewDetail = ViewProject, tab, all, true
+				head := a.renderProjectHeader()
+				if got := lipgloss.Height(head); got != a.headerHeight() {
+					t.Fatalf("%v %v: %d linhas, a conta diz %d", sz, tab, got, a.headerHeight())
+				}
+				if lipgloss.Width(head) > sz[0] {
+					t.Fatalf("%v %v: passa da largura:\n%s", sz, tab, stripANSI(head))
+				}
+				if !strings.Contains(stripANSI(head), tabGlyph(tab)+" "+tab.String()) {
+					t.Fatalf("%v %v: o módulo ativo sumiu:\n%s", sz, tab, stripANSI(head))
+				}
+			}
+		}
 	}
-	if got := sidebarWindow(rows, 0, 3); got[0] != "a" {
-		t.Fatalf("focus at start: %v", got)
-	}
-	if got := sidebarWindow(rows, 2, 10); len(got) != 6 {
-		t.Fatalf("no window needed: %v", got)
+}
+
+// O clique no log de comandos do Git conta a partir do topo do terminal: a
+// posição guardada tem de cair na moldura do log, com o cabeçalho por cima.
+func TestGitCommandLogClickOriginMatchesScreen(t *testing.T) {
+	for _, sz := range responsiveSizes {
+		a := responsiveApp(sz[0], sz[1])
+		a.view, a.tab, a.gitDrawer = ViewProject, TabGit, gitDrawerLog
+		lines := strings.Split(stripANSI(a.View()), "\n")
+		if y := a.gitCmdLogRelY; y < 0 || y >= len(lines) || !strings.Contains(lines[y], "LOG") {
+			t.Fatalf("%v: o log não começa na linha %d:\n%s", sz, y, strings.Join(lines, "\n"))
+		}
 	}
 }

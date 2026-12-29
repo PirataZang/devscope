@@ -16,7 +16,7 @@ código: aqui a unidade é a **célula do terminal**, o refresh é um **tick de
 
 | Princípio | O que significa na prática |
 |-----------|----------------------------|
-| **Uma informação, um lugar** | Nome, status e caminho do projeto aparecem **uma vez** por tela. Repetir na barra lateral, no cabeçalho e num box "DETALHES" é o erro mais comum. |
+| **Uma informação, um lugar** | Nome, status e caminho do projeto aparecem **uma vez** por tela. Repetir no cabeçalho do projeto, na barra do módulo e num box "DETALHES" é o erro mais comum. |
 | **A tela inteira é o painel** | Nada de moldura em volta da tela toda: ela custa 2 colunas e 2 linhas e não separa nada quando o conteúdo ocupa tudo. |
 | **Conteúdo ganha da decoração** | Se um elemento não responde a uma pergunta que o usuário faria, ele sai. Card com um número só é decoração. |
 | **A estrutura aparece sozinha** | Alinhamento e realce por tipo de conteúdo, não parágrafos de legenda. |
@@ -47,7 +47,7 @@ Duas informações serem diferentes **não** é motivo para uma caixa.
 
 A moldura é arredondada e o título respira: `╭─ LISTA · 7 ───╮`. O painel com o
 teclado leva a borda em **degradê** (`ColorPrimary` → `ColorHighlight`); os
-outros ficam em `ColorBorder`. O trilho lateral usa a mesma moldura (`framed`)
+outros ficam em `ColorBorder`. O cabeçalho do projeto usa a mesma moldura (`framed`)
 na cor do módulo, com a marca e a versão no título.
 
 ```
@@ -76,10 +76,23 @@ pequena esticada — cada faixa decide **o que cabe**, não só o quanto estica.
 
 ## 1.2 Navegação: módulos contextuais
 
-Dentro de um módulo, a barra lateral mostra só a área dele; as outras ficam a um
+O cabeçalho do projeto (`project_header.go`) fica no topo e deixa a largura
+inteira para o módulo. Era uma barra lateral de 26 colunas: com três módulos na
+área, sobravam quarenta linhas vazias embaixo deles.
+
+| terminal | altura | o que mostra |
+|----------|--------|--------------|
+| 100×40 ou maior (`headerArt`) | 8 linhas | ilustração, projeto, estado, servidor, branch, pasta, módulos e o resumo do módulo atual |
+| menor | 2 linhas | projeto, estado e branch numa linha; módulos na outra |
+
+`projectPanelHeight()` já desconta o cabeçalho; a tela inteira é
+`projectScreenHeight()`. O módulo desenhado embaixo dele (`underHeader`) não
+repete pasta nem estado na própria barra.
+
+Dentro de um módulo, o cabeçalho mostra só a área dele; as outras ficam a um
 `esc`, na tela do projeto (§1.8). A Visão Geral detalhada mostra todas.
 
-A barra lateral lista **os módulos que fazem sentido para o projeto aberto**, não
+O cabeçalho lista **os módulos que fazem sentido para o projeto aberto**, não
 os quinze que o DevScope sabe fazer. Num projeto Go sem Docker, sem Jenkins e
 sem túnel, quinze linhas são treze coisas que não existem.
 
@@ -94,7 +107,7 @@ Cinco grupos, e cada rótulo responde a uma pergunta:
 | `DADOS` | com o que eu falo? | API · Database |
 
 A cor do grupo é a cor de destaque do módulo no app inteiro (`tabAccentColor`):
-cabeçalho, borda do trilho, foco do painel. **Uma cor por categoria, não por
+borda do cabeçalho, módulo ativo, foco do painel. **Uma cor por categoria, não por
 módulo.**
 
 ### Duas descobertas, dois custos
@@ -103,7 +116,7 @@ módulo.**
 |---|---|---|
 | quando | ao **entrar** no módulo | ao **abrir** o projeto |
 | custo | processo + rede (`kubectl config`, ping do ngrok) | `LookPath` + `Stat` |
-| serve para | a landing dizer "kubectl não está instalado" | a sidebar saber **antes** de você ir lá |
+| serve para | a landing dizer "kubectl não está instalado" | o cabeçalho saber **antes** de você ir lá |
 
 A segunda é deliberadamente mais burra. Nenhum processo é criado, nenhuma rede é
 tocada, e ela roda fora do `View` (§13).
@@ -124,7 +137,7 @@ tocada, e ela roda fora do `View` (§13).
    `p.Containers`, que a varredura preenche depois — medir antes classifica um
    repositório git como "sem git", e a medida errada não se corrige sozinha.
    `handleProjectGitLoaded` remede.
-2. **Nada some de verdade.** O que ficou de fora vira `⋯ N módulos ocultos`, e a
+2. **Nada some de verdade.** O que ficou de fora vira `⋯ N ocultos`, e a
    tecla `t` traz tudo de volta — apagado, para ensinar sem legenda por que não
    estava ali. A **aba ativa nunca some**, mesmo irrelevante.
 
@@ -132,16 +145,14 @@ Grupo que ficou sem módulo some junto: rótulo órfão é pior que a linha que 
 deveria titular.
 
 `tab`/`shift+tab` andam só pelo que está **na tela** (`App.visibleTabs()`).
-`AllTabs` é a lista completa e tem de estar na mesma ordem da sidebar — quando
-divergem, o `tab` pula para uma linha que está acima na tela.
+`AllTabs` é a lista completa e tem de estar na mesma ordem do cabeçalho — quando
+divergem, o `tab` pula para trás na tela.
 
-### Largura: a sidebar corta, não quebra
+### Largura: o cabeçalho corta, não quebra
 
 `lipgloss` **quebra** a linha que passa da caixa em vez de cortar, e cada linha
-quebrada empurra o rodapé para fora do painel. Toda linha do trilho — status,
-dica, hostname, régua de teclas — passa por `truncate`/`padRightVisible` na
-largura real (18 colunas em modo compacto, não as 22 que estavam escritas à
-mão).
+quebrada empurra o painel para fora da tela. Módulo que não cabe vai para a linha
+de baixo; sem mais linhas, fica à vista a que tem o módulo ativo.
 
 ---
 
@@ -554,7 +565,7 @@ dentro do Jenkins, sem conflito.
    em `keysWithoutHelp` — decisão escrita, não esquecimento silencioso.
 2. **A ajuda nunca promete tecla que ninguém trata.** A régua já anunciou
    `1-7 abas` meses antes de os números fazerem alguma coisa (§2.3).
-3. **Todo módulo da sidebar tem bloco na ajuda.** Módulo sem bloco nasce mudo.
+3. **Todo módulo do cabeçalho tem bloco na ajuda.** Módulo sem bloco nasce mudo.
 4. **Uma ação, um nome, em português.** `refresh`, `atualizar`, `recarregar` e
    `reescanear` eram quatro palavras para recarregar, em módulos diferentes.
 5. **Movimento tem um nome só.** `pgup/pgdown` é "rolar" em toda tela; o que
@@ -751,8 +762,8 @@ Cada módulo tem um ícone de 16×12 pixels; duas linhas de pixels viram uma de
 - O mapa usa letras, e cada letra é um **papel do tema** (`inkFor`): `a` cor do
   módulo, `b` sombra, `l` luz, `w` texto, `d` painel, `m` apagado, `s` `y` `r`
   verde, amarelo e vermelho. Nenhum hex, então o ícone muda com o tema.
-- Ele aparece uma vez por tela: na faixa de abertura (§1.5) ou, nos módulos que
-  não têm faixa (`tabHasLanding`), no pé do trilho lateral quando sobra altura.
+- Ele aparece uma vez por tela: no cabeçalho do projeto, em movimento, ou na
+  faixa de abertura (§1.5) quando o cabeçalho está na versão de duas linhas.
 - Na tela inicial, o projeto selecionado leva o emblema da stack (`stackBadge`):
   a sigla em pixel sobre a cor dela.
 - O terminal da tela inicial (`terminalPixels`) tem um quadro por estado: log
@@ -819,7 +830,7 @@ o bastante para ninguém ver as duas telas juntas:
 
 | | tinha | tem |
 |---|---|---|
-| **estado** | `Running` na sidebar, `rodando` no dashboard | `projectStatusWord` é a única fonte |
+| **estado** | `Running` na barra lateral, `rodando` no dashboard | `projectStatusWord` é a única fonte |
 | **tecla** | `S-R` na barra, `shift+R` na ajuda | `shift+R` nas duas |
 | **verbo** | `refresh` · `atualizar` · `recarregar` · `reescanear` | `atualizar` |
 

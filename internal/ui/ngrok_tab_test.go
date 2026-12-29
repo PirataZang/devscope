@@ -56,7 +56,7 @@ func TestNgrokLandingAndOpen(t *testing.T) {
 
 func TestNgrokSidebarKey(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabNgrok}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "Ngrok") {
 		t.Fatalf("sidebar missing Ngrok: %q", got)
 	}

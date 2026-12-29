@@ -30,7 +30,7 @@ func TestAllTabsIncludesActions(t *testing.T) {
 
 func TestSidebarShowsActionsInCodigo(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabActions}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "CÓDIGO") || !strings.Contains(got, "GH Actions") {
 		t.Fatalf("sidebar missing GH Actions in CÓDIGO: %q", got)
 	}

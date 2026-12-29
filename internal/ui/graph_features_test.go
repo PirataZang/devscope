@@ -163,10 +163,10 @@ func TestRenderGitGraphDoesNotPanic(t *testing.T) {
 	a.gitGraphCursor = 0
 
 	out := a.renderGitGraph(p)
-	if out == "" || !strings.Contains(out, "COMMITS") || !strings.Contains(out, "CHANGED FILES") {
+	if out == "" || !strings.Contains(out, "COMMITS") || !strings.Contains(out, "ARQUIVOS") {
 		t.Fatalf("expected commits/changed-files panels, got:\n%s", out)
 	}
-	if !strings.Contains(out, "[main]") {
+	if !strings.Contains(out, " main ") {
 		t.Fatalf("expected the main branch badge to render, got:\n%s", out)
 	}
 
@@ -302,7 +302,7 @@ func TestGitGraphTabCyclesPanesAndScrollsThem(t *testing.T) {
 	a.gitGraphDetailScroll, a.gitGraphDetailHScroll = 9999, 9999
 	a.gitGraphFilesScroll, a.gitGraphFilesHScroll = 9999, 9999
 	view := a.renderGitGraph(p)
-	if !strings.Contains(stripANSI(view), "COMMIT DETAIL") {
+	if !strings.Contains(stripANSI(view), "─ COMMIT") {
 		t.Fatal("graph view should still draw the detail pane")
 	}
 	if a.gitGraphDetailScroll >= 9999 || a.gitGraphDetailHScroll >= 9999 {
@@ -417,6 +417,39 @@ func TestDockerImageRowColorsProjectMembership(t *testing.T) {
 		}
 		if !strings.Contains(a.renderImageRow(tc.img, cols, false, p), tc.glyph) {
 			t.Fatalf("%s: row should carry the %q indicator", tc.name, tc.glyph)
+		}
+	}
+}
+
+// A mensagem aparece inteira: quebra na largura e junta a continuação do item.
+func TestWrapCommitBody(t *testing.T) {
+	got := wrapCommitBody("- The Scripts tab could only copy the shell line, which\n  meant leaving the TUI.\n\nfim", 30)
+	want := []string{"- The Scripts tab could only", "  copy the shell line, which", "  meant leaving the TUI.", "", "fim"}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("veio:\n%s", strings.Join(got, "\n"))
+	}
+}
+
+// A tela fecha a moldura: sem linha de rolagem de fora e com as duas bordas.
+func TestGitGraphScreenIsNotReframed(t *testing.T) {
+	for _, sz := range responsiveSizes {
+		a, p := graphAppFixture()
+		a.width, a.height, a.view, a.tab = sz[0], sz[1], ViewProject, TabGit
+		a.snapshot = core.Snapshot{Projects: []core.Project{*p}}
+		lines := strings.Split(stripANSI(a.View()), "\n")
+		if len(lines) != sz[1] {
+			t.Fatalf("%v: %d linhas", sz, len(lines))
+		}
+		view := strings.Join(lines, "\n")
+		if strings.Contains(view, " linhas") {
+			t.Fatalf("%v: a moldura extra voltou:\n%s", sz, view)
+		}
+		want := 3
+		if a.headerArt() {
+			want++
+		}
+		if o, c := strings.Count(view, "╭"), strings.Count(view, "╰"); o != want || c != want {
+			t.Fatalf("%v: %d painéis abrem e %d fecham:\n%s", sz, o, c, view)
 		}
 	}
 }

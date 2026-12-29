@@ -39,27 +39,34 @@ e este projeto segue o [Versionamento Semântico](https://semver.org/).
   - Ambiente lido do compose e do `conf.d/` do nginx-main; o que precisar fixar vai na seção `Nginx:` do `user_config.txt`
 
 ### Changed
+- **Cabeçalho no lugar da barra lateral** — projeto, estado, branch e os módulos da área ficam numa faixa no topo, e o módulo usa a largura inteira do terminal
+  - A ilustração do módulo mora nessa faixa e se move; a do Git foi redesenhada: branch, commits e merge acendem em sequência
+  - Em terminal menor que 100×40 a faixa tem duas linhas
+- **Git Graph mais legível** — commits à esquerda na altura toda, com o commit e os arquivos dele à direita; em terminal estreito a lista fica em cima
+  - A mensagem do commit aparece inteira, quebrada na largura do painel, antes dos dados
+  - Branches e tags viram pílulas; nos arquivos, o nome vem antes da pasta
+  - Uma barra de atalhos só, com as teclas que valem nessa tela
 - **Tela inicial por prioridade** — projeto com falha ou pendência de git aparece primeiro, com o motivo escrito
   - Cada um é um terminal em pixel art animado, e a tela dele mostra o estado
   - Os outros ficam em duas listas, "No ar" e "Fora do ar"; `←→` anda entre os cartões e entre as listas
 - **Tela do projeto com quatro áreas** — `enter` abre Código, Execução, Rede e Dados (`1` a `4`), já no módulo que resolve o que o projeto pede
   - A Visão Geral completa, com containers, saúde e disco, fica na tecla `v`
-  - Dentro de um módulo, a barra lateral mostra só a área dele, e `esc` volta para as áreas
+  - Dentro de um módulo, o cabeçalho mostra só a área dele, e `esc` volta para as áreas
 - **`/` agora é "ir para"** — encontra projeto e módulo juntos (`loja logs`, `painel commit`), também em `ctrl+p`; o filtro da lista passou para `f`
 - **Interface redesenhada** — módulos e dados continuam os mesmos
   - Painéis com cantos arredondados; o que está com o teclado tem a borda em degradê
-  - Ilustração em pixel para cada módulo, na abertura ou no pé da barra lateral, e emblema da stack no projeto selecionado
+  - Ilustração em pixel para cada módulo, e emblema da stack no projeto selecionado
   - Tela inicial com logo e medidores do host num painel, a lista em outro e o projeto selecionado logo abaixo
   - Aba ativa e módulo atual viram pílulas coloridas; ao abrir uma janela, o fundo apaga
   - Temas novos: Ameixa, Lagoa e Papel (`shift+T`)
-- **O projeto aberto em destaque na barra lateral** — o nome vira uma faixa cheia na cor do módulo, com a pasta embaixo; a marca do DevScope fica no título da moldura. Em terminal baixo, a lista de módulos rola e o projeto fica fixo no topo (antes ele rolava para fora da caixa)
 - **Releases documentado na própria tela** — nova seção COMO FUNCIONA com cada peça que o módulo usa (tags `vX.Y.Z`, `CHANGELOG.md`, workflow de tag, `gh`, remoto `origin`), se o repositório aberto tem e para que serve; o que falta vem com o formato ou o comando para configurar, marcado como opcional ou obrigatório
 - Repositório sem remoto `origin` agora bloqueia o lançamento com o motivo, em vez de falhar no push
 - README ganhou a seção "Releases" com os requisitos e o que bloqueia ou só avisa
 
 ### Fixed
+- Git Graph, imagens e dependências do container perdiam a borda de baixo e ganhavam um "↓ N linhas" que não era deles
 - A barra de status mostrava pedaços de código de cor (`[38;2;1…`) quando as dicas não cabiam na largura
-- A versão aparecia como `vv1.7.4` na barra lateral e na tela inicial
+- A versão aparecia como `vv1.7.4` na tela do projeto e na tela inicial
 - **A lista de projetos acompanha o disco sem reabrir o DevScope** — antes o disco só era varrido na abertura
   - Pasta apagada some da tela inicial em até 2 segundos
   - Projeto novo aparece em até 10 segundos (`refresh.scan_interval` passou de 60s para 10s)

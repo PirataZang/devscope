@@ -97,7 +97,7 @@ type App struct {
 	gitCmdLogScroll             int
 	gitCmdLogCursor             int
 	gitCmdLogRelY               int
-	gitCmdLogOffsetX            int
+	underHeader                 bool // o módulo se desenha embaixo do cabeçalho do projeto
 	gitCmdLogLinks              []gitCmdLogLink
 	gitBranchCommits            []core.GitCommit
 	gitBranchLoading            bool
@@ -750,7 +750,7 @@ func (a *App) Init() tea.Cmd {
 		cmds = append(cmds,
 			a.startProjectLoad(a.selectedProject.Path),
 			// `devscope` dentro de um projeto entra direto no módulo, sem
-			// passar pelo openProject — e sem esta sondagem a sidebar abria
+			// passar pelo openProject — e sem esta sondagem o cabeçalho abria
 			// com os quinze módulos, em todo projeto, para sempre.
 			a.probeModuleCaps(a.selectedProject))
 	}
@@ -1468,7 +1468,7 @@ func tabIndex(t Tab) int {
 }
 
 // cycleProjectTab anda pelos módulos VISÍVEIS. Ciclar por módulo que não está
-// na sidebar faria a seleção sumir da tela — `t` é quem traz o resto.
+// no cabeçalho faria a seleção sumir da tela — `t` é quem traz o resto.
 func (a *App) cycleProjectTab(delta int, p *core.Project) tea.Cmd {
 	a.closeToolClients()
 	tabs := a.visibleTabs()
@@ -1617,7 +1617,7 @@ func (a *App) openProject(p core.Project, tab Tab) tea.Cmd {
 		a.nginxOpen = false
 	}
 	// Projeto novo: a sondagem anterior não vale mais, e até a nova voltar a
-	// sidebar mostra tudo (moduleCaps.relevant devolve true enquanto !ready).
+	// cabeçalho mostra tudo (moduleCaps.relevant devolve true enquanto !ready).
 	a.moduleCaps = moduleCaps{}
 	a.showAllModules = false
 
@@ -2418,14 +2418,7 @@ func (a *App) renderProject() string {
 		return a.renderHub(p)
 	}
 
-	sidebar := a.renderProjectSidebar()
-	minContent := 36
-	if a.projectTiny() {
-		minContent = 24
-	}
-	sidebarW := lipgloss.Width(sidebar)
-	a.gitCmdLogOffsetX = sidebarW + 1 // gap between sidebar and content
-	contentWidth := maxInt(minContent, a.width-sidebarW-3)
+	contentWidth := maxInt(40, a.width)
 	panelH := a.projectPanelHeight()
 	accent := tabAccentColor(a.tab)
 
@@ -2435,33 +2428,19 @@ func (a *App) renderProject() string {
 	StylePanel = StylePanel.
 		Width(maxInt(40, contentWidth-6)).
 		BorderForeground(accent)
+	a.underHeader = true
 	content := a.renderTabContent(p)
+	a.underHeader = false
 	a.width = originalWidth
 	StylePanel = originalPanel
-	moduleDash := a.tab == TabOverview || a.tab == TabLogs || a.tab == TabWorktrees || a.tab == TabTasks || a.tab == TabReleases || a.tab == TabCloudflare ||
-		(a.tab == TabGit && a.gitSubview == gitSubviewMain) ||
-		(a.tab == TabContainers && (a.containerSubview == containerSubviewList || a.containerSubview == containerSubviewPorts)) ||
-		(a.tab == TabAPI && !a.apiOpen) || (a.tab == TabDatabase && !a.dbOpen) ||
-		(a.tab == TabKubernetes && !a.k8sOpen) || (a.tab == TabSwarm && !a.swarmOpen) ||
-		(a.tab == TabJSON && !a.jsonOpen) || (a.tab == TabJWT && !a.jwtOpen) ||
-		(a.tab == TabNgrok && !a.ngrokOpen) || (a.tab == TabCFTunnel && !a.cfOpen) ||
-		(a.tab == TabJenkins && !a.jenkinsOpen) || (a.tab == TabActions && !a.ghaOpen) ||
-		(a.tab == TabNginx && !a.nginxOpen)
-	switch {
-	case moduleDash:
-		content = lipgloss.Place(contentWidth, panelH, lipgloss.Left, lipgloss.Top, content)
-	case a.tab == TabContainers && a.containerSubview == containerSubviewDetail:
-		content = fitProjectPanel(content, contentWidth, panelH)
-	default:
-		content = a.renderProjectPanel(content, contentWidth, panelH)
-	}
+	// Toda tela daqui já se desenha na altura do painel. Moldura extra em volta
+	// inseria duas linhas e cortava a borda de baixo.
+	content = lipgloss.Place(contentWidth, panelH, lipgloss.Left, lipgloss.Top, content)
 
 	compact := a.projectCompact()
 	hints := a.projectHints(compact)
 
-	// Dual-pane shell: brand e métricas ficam no rail e no dashboard — sem
-	// barra de topo aqui.
-	layout := lipgloss.JoinHorizontal(lipgloss.Top, sidebar, " ", content)
+	layout := a.renderProjectHeader() + "\n" + content
 	if compact {
 		return lipgloss.JoinVertical(lipgloss.Left,
 			layout,
@@ -2475,90 +2454,21 @@ func (a *App) renderProject() string {
 	)
 }
 
+// projectPanelHeight é a altura do módulo, já sem o cabeçalho do projeto.
 func (a *App) projectPanelHeight() int {
+	return maxInt(6, a.projectScreenHeight()-a.headerHeight())
+}
+
+func (a *App) projectScreenHeight() int {
 	if a.height <= 0 {
 		return 20
 	}
-	// VS Code / split terminals: use almost all rows (status bar = 1).
-	if a.projectTiny() {
-		return maxInt(6, a.height-1)
-	}
+	// VS Code / split: tudo menos a status bar.
 	if a.projectCompact() {
-		return maxInt(8, a.height-2)
+		return maxInt(6, a.height-1)
 	}
 	// Sem barra de topo: sobra só o espaçador e a status bar.
 	return maxInt(10, a.height-3)
-}
-
-func (a *App) renderProjectPanel(content string, width, height int) string {
-	lines := strings.Split(content, "\n")
-	if len(lines) < 2 {
-		return lipgloss.Place(width, height, lipgloss.Left, lipgloss.Top, content)
-	}
-
-	top, bottom := lines[0], lines[len(lines)-1]
-	body := lines[1 : len(lines)-1]
-	for len(body) > 0 && strings.TrimSpace(ansi.Strip(body[0])) == "" {
-		body = body[1:]
-	}
-	for len(body) > 0 && strings.TrimSpace(ansi.Strip(body[len(body)-1])) == "" {
-		body = body[:len(body)-1]
-	}
-
-	bodyHeight := maxInt(1, height-4)
-	maxScroll := maxInt(0, len(body)-bodyHeight)
-	if a.projectContentScroll > maxScroll {
-		a.projectContentScroll = maxScroll
-	}
-	start := a.projectContentScroll
-	end := minInt(start+bodyHeight, len(body))
-
-	rendered := []string{
-		top,
-		projectPanelIndicator(width, start > 0, fmt.Sprintf("↑ %d linhas", start)),
-	}
-	rendered = append(rendered, body[start:end]...)
-	for len(rendered) < height-2 {
-		rendered = append(rendered, projectPanelIndicator(width, false, ""))
-	}
-	rendered = append(rendered,
-		projectPanelIndicator(width, end < len(body), fmt.Sprintf("↓ %d linhas", len(body)-end)),
-		bottom,
-	)
-	return strings.Join(rendered, "\n")
-}
-
-func projectPanelIndicator(width int, visible bool, text string) string {
-	if width < 4 {
-		return ""
-	}
-	content := ""
-	if visible {
-		content = StyleMuted.Render(" " + text)
-	}
-	inside := lipgloss.NewStyle().
-		Width(width - 2).
-		Background(ColorBgPanel).
-		Render(content)
-	border := lipgloss.NewStyle().Foreground(ColorBorder).Render("│")
-	return border + inside + border
-}
-
-func fitProjectPanel(content string, width, height int) string {
-	lines := strings.Split(content, "\n")
-	if len(lines) < 2 {
-		return lipgloss.Place(width, height, lipgloss.Left, lipgloss.Top, content)
-	}
-
-	top, bottom := lines[0], lines[len(lines)-1]
-	body := lines[1 : len(lines)-1]
-	if len(body) > height-2 {
-		body = body[:height-2]
-	}
-	for len(body) < height-2 {
-		body = append(body, projectPanelIndicator(width, false, ""))
-	}
-	return strings.Join(append(append([]string{top}, body...), bottom), "\n")
 }
 
 func (a *App) renderTabContent(p *core.Project) string {
@@ -2811,6 +2721,12 @@ func (a *App) projectHints(compact bool) string {
 			[2]string{"digite", "filtrar branch"},
 			[2]string{"enter", "aplicar"},
 			[2]string{"esc", "limpar"})
+	case a.tab == TabGit && a.gitSubview == gitSubviewGraph:
+		// Aqui o tab troca de painel e o q volta: a cauda comum mentiria.
+		return fitKeybinds(a.hintWidth(),
+			[2]string{"↑↓", "mover"}, [2]string{"enter", "ver diff"}, [2]string{"tab", "painel"},
+			[2]string{"shift+B", "filtrar branch"}, [2]string{"←→", "rolar para o lado"},
+			[2]string{"r", "atualizar"}, [2]string{"esc", "voltar"}, [2]string{"?", "ajuda"})
 	case a.tab == TabGit && a.gitSubview == gitSubviewMain:
 		items = append(items,
 			[2]string{"←→", "painéis"},

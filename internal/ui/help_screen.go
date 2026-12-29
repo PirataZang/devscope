@@ -10,7 +10,7 @@ import (
 // Tela de ajuda no padrão de docs/DESIGN.md. Antes era uma string única de 200
 // linhas dentro de uma caixa de 76 colunas: sem cor, sem separação, e com
 // atalhos que já não existiam mais. Agora os comandos são dados, agrupados
-// pelos mesmos grupos da barra lateral e com as mesmas cores — quem procura o
+// pelos mesmos grupos do cabeçalho e com as mesmas cores — quem procura o
 // comando do Git procura no amarelo, onde o módulo mora.
 
 type helpEntry struct{ keys, desc string }

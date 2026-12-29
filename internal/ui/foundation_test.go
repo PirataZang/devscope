@@ -117,7 +117,7 @@ func TestPadRightVisibleCountsColumnsNotBytes(t *testing.T) {
 
 // TestGlyphVocabularyIsSingleColumn: as duas libs precisam CONCORDAR que o
 // glifo ocupa 1 coluna. Onde discordam, a linha sai alinhada num terminal e
-// torta no outro — foi assim que ⚡ e ☰ quebraram a sidebar.
+// torta no outro — foi assim que ⚡ e ☰ quebraram o cabeçalho.
 func TestGlyphVocabularyIsSingleColumn(t *testing.T) {
 	for _, g := range glyphVocabulary {
 		rw, lw := runewidth.StringWidth(g), lipgloss.Width(g)
@@ -132,10 +132,10 @@ func TestGlyphVocabularyIsSingleColumn(t *testing.T) {
 	}
 }
 
-// TestTabGlyphsAreSingleColumn: a sidebar alinha nome e realce pela largura do
+// TestTabGlyphsAreSingleColumn: o cabeçalho alinha nome e realce pela largura do
 // glifo do módulo. Módulo novo com glifo de 2 colunas desalinha a coluna toda.
 func TestTabGlyphsAreSingleColumn(t *testing.T) {
-	for _, g := range sidebarGroups() {
+	for _, g := range navGroups() {
 		for _, tab := range g.tabs {
 			glyph := tabGlyph(tab)
 			if runewidth.StringWidth(glyph) != 1 || lipgloss.Width(glyph) != 1 {

@@ -243,7 +243,7 @@ func TestHelpNeverPromisesAKeyThatDoesNotExist(t *testing.T) {
 	}
 }
 
-// TestEveryModuleHasAHelpBlock: módulo na sidebar é módulo com bloco na ajuda.
+// TestEveryModuleHasAHelpBlock: módulo no cabeçalho é módulo com bloco na ajuda.
 // Sem isto, um módulo novo nasce mudo — que foi o caso de JSON e JWT.
 func TestEveryModuleHasAHelpBlock(t *testing.T) {
 	blocks := map[string]bool{}
@@ -262,7 +262,7 @@ func TestEveryModuleHasAHelpBlock(t *testing.T) {
 		}
 		return false
 	}
-	// O nome curto da sidebar e o título do bloco nem sempre batem; o que não
+	// O nome curto do cabeçalho e o título do bloco nem sempre batem; o que não
 	// pode é o módulo não ter bloco nenhum.
 	alias := map[Tab]string{
 		TabActions:  "GITHUB ACTIONS",
@@ -396,7 +396,7 @@ func TestKeysAreSpelledTheSameEverywhere(t *testing.T) {
 	}
 }
 
-// TestStateHasOneWord: "Running" na sidebar e "rodando" no dashboard eram dois
+// TestStateHasOneWord: "Running" no cabeçalho e "rodando" no dashboard eram dois
 // nomes para o mesmo estado do mesmo projeto — e um deles em inglês (§10).
 func TestStateHasOneWord(t *testing.T) {
 	for _, s := range []core.ProjectStatus{
@@ -405,7 +405,7 @@ func TestStateHasOneWord(t *testing.T) {
 		word := projectStatusWord(s)
 		label := stripANSI(statusLabel(s, 0))
 		if !strings.HasSuffix(label, word) {
-			t.Errorf("estado %v: a sidebar diz %q e o dashboard diz %q", s, label, word)
+			t.Errorf("estado %v: o cabeçalho diz %q e o dashboard diz %q", s, label, word)
 		}
 		if word != strings.ToLower(word) {
 			t.Errorf("estado %v: %q — microcópia em minúsculas (§10)", s, word)

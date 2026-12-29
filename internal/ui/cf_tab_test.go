@@ -56,7 +56,7 @@ func TestCFLandingAndOpen(t *testing.T) {
 
 func TestCFSidebarKey(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabCFTunnel}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "CF Tunnel") {
 		t.Fatalf("sidebar missing CF Tunnel: %q", got)
 	}

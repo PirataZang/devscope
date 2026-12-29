@@ -30,7 +30,7 @@ func TestModuleCapsShowsEverythingUntilProbed(t *testing.T) {
 	if len(a.visibleTabs()) != len(AllTabs) {
 		t.Fatalf("sem sondagem os %d módulos deveriam estar visíveis, vieram %d", len(AllTabs), len(a.visibleTabs()))
 	}
-	plain := stripANSI(a.renderProjectSidebar())
+	plain := stripANSI(a.renderProjectHeader())
 	for _, want := range []string{"Kubernetes", "Jenkins", "CF Tunnel", "Ngrok"} {
 		if !strings.Contains(plain, want) {
 			t.Fatalf("%q sumiu antes da sondagem:\n%s", want, plain)
@@ -38,13 +38,13 @@ func TestModuleCapsShowsEverythingUntilProbed(t *testing.T) {
 	}
 }
 
-// Projeto Go sem Docker, sem Jenkins e sem túnel: a sidebar mostra o que ele
+// Projeto Go sem Docker, sem Jenkins e sem túnel: o cabeçalho mostra o que ele
 // tem, e diz quantos ficaram de fora.
 func TestModuleCapsHidesIrrelevantAndAnnouncesThem(t *testing.T) {
 	a := capsApp(map[Tab]bool{
 		TabOverview: true, TabGit: true, TabAPI: true, TabDatabase: true,
 	})
-	plain := stripANSI(a.renderProjectSidebar())
+	plain := stripANSI(a.renderProjectHeader())
 	for _, want := range []string{"Visão Geral", "Git", "API", "Database"} {
 		if !strings.Contains(plain, want) {
 			t.Fatalf("módulo relevante %q não aparece:\n%s", want, plain)
@@ -52,12 +52,12 @@ func TestModuleCapsHidesIrrelevantAndAnnouncesThem(t *testing.T) {
 	}
 	for _, gone := range []string{"Kubernetes", "Jenkins", "CF Tunnel", "Ngrok", "Swarm"} {
 		if strings.Contains(plain, gone) {
-			t.Fatalf("módulo irrelevante %q continua na sidebar:\n%s", gone, plain)
+			t.Fatalf("módulo irrelevante %q continua no cabeçalho:\n%s", gone, plain)
 		}
 	}
 	// Nada some em silêncio: a contagem e a tecla ficam na tela.
 	if !strings.Contains(plain, "ocultos") || !strings.Contains(plain, "⋯") {
-		t.Fatalf("a sidebar não anuncia os módulos ocultos:\n%s", plain)
+		t.Fatalf("o cabeçalho não anuncia os módulos ocultos:\n%s", plain)
 	}
 	if n := a.hiddenTabCount(); n != len(AllTabs)-4 {
 		t.Fatalf("%d ocultos, esperado %d", n, len(AllTabs)-4)
@@ -68,13 +68,13 @@ func TestModuleCapsHidesIrrelevantAndAnnouncesThem(t *testing.T) {
 // linha que ele deveria titular.
 func TestModuleCapsDropsEmptyGroups(t *testing.T) {
 	a := capsApp(map[Tab]bool{TabOverview: true, TabGit: true})
-	plain := stripANSI(a.renderProjectSidebar())
+	plain := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(plain, "PROJETO") || !strings.Contains(plain, "CÓDIGO") {
 		t.Fatalf("grupos com módulo deveriam aparecer:\n%s", plain)
 	}
 	for _, gone := range []string{"EXECUÇÃO", "REDE", "DADOS"} {
 		if strings.Contains(plain, gone) {
-			t.Fatalf("grupo vazio %q continua na sidebar:\n%s", gone, plain)
+			t.Fatalf("grupo vazio %q continua no cabeçalho:\n%s", gone, plain)
 		}
 	}
 }
@@ -82,11 +82,11 @@ func TestModuleCapsDropsEmptyGroups(t *testing.T) {
 // A tecla `t` é o escape: traz tudo de volta e devolve.
 func TestShowAllModulesToggle(t *testing.T) {
 	a := capsApp(map[Tab]bool{TabOverview: true, TabGit: true})
-	if strings.Contains(stripANSI(a.renderProjectSidebar()), "Kubernetes") {
+	if strings.Contains(stripANSI(a.renderProjectHeader()), "Kubernetes") {
 		t.Fatal("Kubernetes não deveria aparecer antes do toggle")
 	}
 	a.showAllModules = true
-	plain := stripANSI(a.renderProjectSidebar())
+	plain := stripANSI(a.renderProjectHeader())
 	for _, want := range []string{"Kubernetes", "Jenkins", "CF Tunnel", "Swarm", "Ngrok", "Nginx"} {
 		if !strings.Contains(plain, want) {
 			t.Fatalf("com `t` ligado %q deveria voltar:\n%s", want, plain)
@@ -101,13 +101,13 @@ func TestShowAllModulesToggle(t *testing.T) {
 }
 
 // A aba ATIVA nunca some, mesmo irrelevante: você pode ter chegado nela pelo
-// modo "todos", e a sidebar não pode apagar a linha de onde você está.
+// modo "todos", e o cabeçalho não pode apagar a linha de onde você está.
 func TestActiveTabStaysVisibleEvenWhenIrrelevant(t *testing.T) {
 	a := capsApp(map[Tab]bool{TabOverview: true, TabGit: true})
 	a.tab = TabKubernetes
-	plain := stripANSI(a.renderProjectSidebar())
+	plain := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(plain, "Kubernetes") {
-		t.Fatalf("a aba ativa sumiu da sidebar:\n%s", plain)
+		t.Fatalf("a aba ativa sumiu do cabeçalho:\n%s", plain)
 	}
 	if !strings.Contains(plain, "EXECUÇÃO") {
 		t.Fatalf("o grupo da aba ativa sumiu:\n%s", plain)
@@ -115,7 +115,7 @@ func TestActiveTabStaysVisibleEvenWhenIrrelevant(t *testing.T) {
 }
 
 // tab/shift+tab andam só pelo que está na tela — ciclar por módulo invisível
-// faria a seleção desaparecer da sidebar.
+// faria a seleção desaparecer do cabeçalho.
 func TestTabCycleWalksOnlyVisibleModules(t *testing.T) {
 	a := capsApp(map[Tab]bool{TabOverview: true, TabGit: true, TabContainers: true})
 	p := a.currentProject()
@@ -126,7 +126,7 @@ func TestTabCycleWalksOnlyVisibleModules(t *testing.T) {
 	}
 	for tab := range seen {
 		if !a.tabVisible(tab) {
-			t.Fatalf("o ciclo parou em %v, que não está na sidebar", tab)
+			t.Fatalf("o ciclo parou em %v, que não está no cabeçalho", tab)
 		}
 	}
 	for _, want := range []Tab{TabOverview, TabGit, TabContainers} {
@@ -182,11 +182,11 @@ func TestModuleCapsIgnoresStaleProbe(t *testing.T) {
 	}
 }
 
-// A ordem do `tab` tem de ser a MESMA da sidebar, senão a navegação pula para
+// A ordem do `tab` tem de ser a MESMA do cabeçalho, senão a navegação pula para
 // uma linha que está acima na tela.
 func TestAllTabsFollowsSidebarOrder(t *testing.T) {
 	var want []Tab
-	for _, g := range sidebarGroups() {
+	for _, g := range navGroups() {
 		want = append(want, g.tabs...)
 	}
 	if len(want) != len(AllTabs) {
@@ -204,7 +204,7 @@ func TestAllTabsFollowsSidebarOrder(t *testing.T) {
 // `devscope` dentro de um projeto entra direto no módulo, sem passar pelo
 // openProject. Sem sondagem ali, moduleCaps.ready fica false para sempre e o
 // modo "na dúvida, mostre" vira o modo permanente: os quinze módulos, em todo
-// projeto, sempre. Foi o que aconteceu — a sidebar nunca filtrava na prática.
+// projeto, sempre. Foi o que aconteceu — o cabeçalho nunca filtrava na prática.
 func TestCwdStartupProbesCapabilities(t *testing.T) {
 	dir := t.TempDir()
 	p := core.Project{Name: "app", Path: dir, Status: core.StatusUnknown}
@@ -285,8 +285,8 @@ func TestActiveTabSurvivesFirstProbe(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabGit, view: ViewProject, selectedProject: p,
 		snapshot:   core.Snapshot{Projects: []core.Project{*p}},
 		moduleCaps: moduleCaps{path: "/p", ready: true, on: map[Tab]bool{TabOverview: true}}}
-	plain := stripANSI(a.renderProjectSidebar())
+	plain := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(plain, "Git") {
-		t.Fatalf("a aba ativa sumiu da sidebar:\n%s", plain)
+		t.Fatalf("a aba ativa sumiu do cabeçalho:\n%s", plain)
 	}
 }

@@ -103,7 +103,7 @@ func TestJwtHScrollAndEditorSelect(t *testing.T) {
 
 func TestSidebarHidesJWT(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabNginx}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if strings.Contains(got, "JWT") {
 		t.Fatalf("sidebar should not list JWT: %q", got)
 	}

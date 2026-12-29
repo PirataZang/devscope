@@ -30,7 +30,7 @@ func TestAllTabsIncludesSwarm(t *testing.T) {
 
 func TestSidebarShowsSwarmInExecucao(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabSwarm}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "EXECUÇÃO") || !strings.Contains(got, "Swarm") {
 		t.Fatalf("sidebar missing Swarm in EXECUÇÃO: %q", got)
 	}

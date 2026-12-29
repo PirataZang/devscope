@@ -113,7 +113,7 @@ func (a *App) landingBand(l moduleLanding, accent lipgloss.Color, width, budget 
 	// sai e o texto volta para a margem.
 	var art []string
 	pad := "    "
-	if width >= 72 && budget >= 18 {
+	if !a.headerArt() && width >= 72 && budget >= 18 {
 		art = tabArt(a.tab)
 		pad = strings.Repeat(" ", pixelArtW+4)
 	}
@@ -337,7 +337,7 @@ func (a *App) landingContainerRows(p *core.Project, width int) []string {
 }
 
 // landingFileRows lista arquivos achados pela sondagem (workflows, manifests,
-// rotas do nginx) com o glifo do próprio módulo — o mesmo que está na sidebar.
+// rotas do nginx) com o glifo do próprio módulo — o mesmo que está no cabeçalho.
 func (a *App) landingFileRows(names []string) []string {
 	glyph := lipgloss.NewStyle().Foreground(tabAccentColor(a.tab)).Render(tabGlyph(a.tab))
 	rows := make([]string, 0, len(names))

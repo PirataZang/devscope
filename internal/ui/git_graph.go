@@ -2,6 +2,7 @@ package ui
 
 import (
 	"fmt"
+	"path"
 	"sort"
 	"strings"
 
@@ -85,16 +86,28 @@ func graphCommitIcon(subject string) string {
 	case strings.HasPrefix(s, "test"):
 		return StyleMuted.Render("✓")
 	default:
-		return StyleMuted.Render("•")
+		return " " // o nó do grafo já marca a linha
 	}
 }
 
+// renderGitGraphRefBadges: branches e tags como pílulas. Duas cabem sem
+// empurrar o assunto; a lista inteira está no detalhe.
 func renderGitGraphRefBadges(refs []string) string {
-	if len(refs) == 0 {
-		return ""
+	var out []string
+	for i, r := range refs {
+		if i == 2 {
+			out = append(out, StyleMuted.Render(fmt.Sprintf("+%d", len(refs)-2)))
+			break
+		}
+		color := ColorPink
+		if tag, ok := strings.CutPrefix(r, "tag: "); ok {
+			r, color = tag, ColorWarning
+		} else if strings.HasPrefix(r, "origin/") || strings.HasPrefix(r, "upstream/") {
+			color = ColorMuted
+		}
+		out = append(out, pill(truncate(r, 24), color))
 	}
-	first := refs[0]
-	return lipgloss.NewStyle().Foreground(ColorPink).Bold(true).Render("[" + first + "]")
+	return strings.Join(out, " ")
 }
 
 type gitGraphDetailMsg struct {
@@ -442,19 +455,35 @@ func (a *App) renderGitGraphBranchPicker(width, height int) string {
 
 // --- rendering -----------------------------------------------------------
 
-func (a *App) gitGraphViewport() int {
-	v := a.projectPanelHeight()*62/100 - 4
-	if v < 4 {
-		return 4
+// gitGraphBox é o tamanho de cada painel do grafo.
+type gitGraphBox struct{ listW, listH, detailW, detailH, filesW, filesH int }
+
+// gitGraphBoxes reparte a tela. Com largura, os commits ficam à esquerda na
+// altura toda e o commit e os arquivos dele à direita. Sem largura, a lista vai
+// em cima, só com as linhas que tem (até 62%), e os dois dividem o resto.
+func (a *App) gitGraphBoxes() gitGraphBox {
+	w, h := maxInt(40, a.width), maxInt(8, a.projectPanelHeight())
+	if w >= 120 && h >= 16 {
+		side := w * 42 / 100
+		detailH := minInt(maxInt(8, len(a.gitGraphDetailLines(side-layoutOverhead))+2), h*62/100)
+		return gitGraphBox{w - side, h, side, detailH, side, h - detailH}
 	}
-	return v
+	top := minInt(maxInt(6, len(a.gitGraphNodes())+2), h*62/100)
+	return gitGraphBox{w, top, w / 2, h - top, w - w/2, h - top}
 }
 
-// gitGraphPaneViewport is the visible height of the two bottom panes, used
+func (a *App) gitGraphViewport() int {
+	return maxInt(1, a.gitGraphBoxes().listH-2)
+}
+
+// gitGraphPaneViewport is the visible height of the focused side pane, used
 // for page-sized scroll steps.
 func (a *App) gitGraphPaneViewport() int {
-	h := maxInt(8, a.projectPanelHeight())
-	return maxInt(2, maxInt(6, h-maxInt(8, h*62/100)-2)-2)
+	b := a.gitGraphBoxes()
+	if a.gitGraphFocus == gitGraphFocusFiles {
+		return maxInt(1, b.filesH-2)
+	}
+	return maxInt(1, b.detailH-2)
 }
 
 // graphPaneLine is one row of a scrollable pane: an optional pre-styled
@@ -462,6 +491,7 @@ func (a *App) gitGraphPaneViewport() int {
 type graphPaneLine struct {
 	prefix string
 	text   string
+	dim    string // continuação apagada do texto; rola junto
 	style  lipgloss.Style
 }
 
@@ -469,33 +499,26 @@ type graphPaneLine struct {
 // text, clamping the offsets in place now that the pane size is known.
 func renderGraphScrollPane(title string, lines []graphPaneLine, vScroll, hScroll *int, width, height int, focused bool) string {
 	inner := maxInt(1, height-2)
-	prefixW, maxLine := 0, 0
+	room, maxLine := maxInt(4, width-layoutOverhead), 0
 	for _, l := range lines {
-		if w := lipgloss.Width(l.prefix); w > prefixW {
-			prefixW = w
-		}
-		if w := lipgloss.Width(l.text); w > maxLine {
-			maxLine = w
-		}
+		maxLine = maxInt(maxLine, lipgloss.Width(l.prefix)+lipgloss.Width(l.text+l.dim))
 	}
-	textW := maxInt(4, width-2-prefixW)
-
 	*vScroll = clampScroll(*vScroll, inner, len(lines))
-	*hScroll = clampScroll(*hScroll, textW, maxLine)
+	*hScroll = clampScroll(*hScroll, room, maxLine)
 
 	start := *vScroll
 	end := minInt(start+inner, len(lines))
 	out := make([]string, 0, inner)
-	for i := start; i < end; i++ {
-		l := lines[i]
-		out = append(out, l.prefix+strings.Repeat(" ", prefixW-lipgloss.Width(l.prefix))+
-			l.style.Render(sliceColumns(l.text, *hScroll, textW)))
+	for _, l := range lines[start:end] {
+		cut := sliceColumns(l.text+l.dim, *hScroll, maxInt(1, room-lipgloss.Width(l.prefix)))
+		main := ansi.Truncate(cut, maxInt(0, lipgloss.Width(l.text)-*hScroll), "")
+		out = append(out, " "+l.prefix+l.style.Render(main)+StyleMuted.Render(strings.TrimPrefix(cut, main)))
 	}
 	if len(lines) > inner {
-		title += fmt.Sprintf("  ↕ %d/%d", end, len(lines))
+		title += fmt.Sprintf(" · ↕ %d/%d", end, len(lines))
 	}
-	if maxLine > textW || *hScroll > 0 {
-		title += fmt.Sprintf("  ↔ %d", *hScroll)
+	if maxLine > room {
+		title += " · ↔"
 	}
 	return panelBox(title, fitExactLines(out, inner), width, height, focused)
 }
@@ -516,19 +539,19 @@ func (a *App) renderGitGraph(p *core.Project) string {
 		return view
 	}
 
-	topH := maxInt(8, h*62/100)
-	bottomH := maxInt(6, h-topH-2)
-
-	list := a.renderGitGraphList(w, topH)
-	halfW := w / 2
-	detail := renderGraphScrollPane("COMMIT DETAIL", a.gitGraphDetailLines(),
-		&a.gitGraphDetailScroll, &a.gitGraphDetailHScroll, halfW, bottomH, a.gitGraphFocus == gitGraphFocusDetail)
+	b := a.gitGraphBoxes()
+	list := a.renderGitGraphList(b.listW, b.listH)
+	detail := renderGraphScrollPane("COMMIT", a.gitGraphDetailLines(b.detailW-layoutOverhead),
+		&a.gitGraphDetailScroll, &a.gitGraphDetailHScroll, b.detailW, b.detailH, a.gitGraphFocus == gitGraphFocusDetail)
 	files := renderGraphScrollPane(a.gitGraphFilesTitle(), a.gitGraphFilesLines(),
-		&a.gitGraphFilesScroll, &a.gitGraphFilesHScroll, w-halfW, bottomH, a.gitGraphFocus == gitGraphFocusFiles)
-	bottom := lipgloss.JoinHorizontal(lipgloss.Top, detail, files)
+		&a.gitGraphFilesScroll, &a.gitGraphFilesHScroll, b.filesW, b.filesH, a.gitGraphFocus == gitGraphFocusFiles)
 
-	hint := StyleMuted.Render(truncate("tab painel · ↑↓ move/scroll · ←→ scroll lateral (shift = 10x) · B branch · enter detalhe · r recarregar · esc voltar", w))
-	view := lipgloss.JoinVertical(lipgloss.Left, list, bottom, hint)
+	var view string
+	if b.listH == h {
+		view = lipgloss.JoinHorizontal(lipgloss.Top, list, lipgloss.JoinVertical(lipgloss.Left, detail, files))
+	} else {
+		view = lipgloss.JoinVertical(lipgloss.Left, list, lipgloss.JoinHorizontal(lipgloss.Top, detail, files))
+	}
 	if a.gitGraphBranchPicker {
 		view = overlayCentered(view, a.renderGitGraphBranchPicker(w, h), w, h)
 	}
@@ -550,19 +573,24 @@ func (a *App) renderGitGraphList(width, height int) string {
 	for i := start; i < end; i++ {
 		lines = append(lines, a.renderGitGraphListRow(nodes[i], i == a.gitGraphCursor, width-2))
 	}
-	title := panelTitle("COMMITS", fmt.Sprint(len(nodes)))
-	if a.gitGraphBranchRef != "" {
-		title += " · " + a.gitGraphBranchRef
-	} else {
-		title += " · todas"
+	commits := 0 // linha que só liga ramos não é commit
+	for _, n := range nodes {
+		if n.commit != nil {
+			commits++
+		}
 	}
+	branch := a.gitGraphBranchRef
+	if branch == "" {
+		branch = "todas as branches"
+	}
+	title := panelTitle("COMMITS", fmt.Sprint(commits), branch)
 	return panelBox(title, fitExactLines(lines, inner), width, height, a.gitGraphFocus == gitGraphFocusCommits)
 }
 
 func (a *App) renderGitGraphListRow(node graphNode, selected bool, width int) string {
 	cursor := "  "
 	if selected {
-		cursor = StyleSelected.Render("▸ ")
+		cursor = StyleKey.Render("▌") + " "
 	}
 
 	isHead := node.commit != nil && node.commit.IsHead
@@ -574,7 +602,7 @@ func (a *App) renderGitGraphListRow(node graphNode, selected bool, width int) st
 
 	subjStyle := StyleNormal
 	if selected {
-		subjStyle = StyleSelected
+		subjStyle = StyleNormal.Bold(true)
 	}
 
 	left := graph + " " + graphCommitIcon(c.Subject)
@@ -583,63 +611,114 @@ func (a *App) renderGitGraphListRow(node graphNode, selected bool, width int) st
 	}
 	left += " " + subjStyle.Render(c.Subject)
 
-	const hashW, dateW, authorW = 8, 11, 14
+	// Sem largura o assunto ganha: autor sai primeiro, depois a data. Os dois
+	// continuam no detalhe do commit.
+	const hashW = 8
+	dateW, authorW := 11, 14
+	if width < 90 {
+		authorW = 0
+	}
+	if width < 60 {
+		dateW = 0
+	}
 	// +3: os 2 do prefixo de cursor e 1 do separador antes do autor. Sem isso
 	// a linha estourava a caixa em 1 coluna e o hash saía com reticências.
-	rightW := hashW + dateW + authorW + 3
-	leftW := maxInt(10, width-rightW)
+	leftW := maxInt(10, width-(hashW+dateW+authorW+3))
 	if lipgloss.Width(left) > leftW {
 		left = ansi.Truncate(left, leftW, "…")
 	} else {
 		left += strings.Repeat(" ", leftW-lipgloss.Width(left))
 	}
 
-	author := StyleWarning.Render(padRight(truncate(c.Author, authorW-1), authorW))
-	date := StyleAccent.Render(padRight(c.Date, dateW))
-	hash := StyleHealthy.Render(padRight(c.Short, hashW))
-
-	return cursor + left + " " + author + date + hash
+	// Só o assunto e o hash têm cor: autor e data são apoio.
+	row := cursor + left + " " + StyleMuted.Render(padRight(truncate(c.Author, authorW-1), authorW)+padRight(truncate(c.Date, dateW), dateW)) +
+		StyleAccent.Render(padRight(c.Short, hashW))
+	if selected {
+		return onColor(row, ColorSelBg)
+	}
+	return row
 }
 
-func (a *App) gitGraphDetailLines() []graphPaneLine {
+// gitGraphDetailLines: a mensagem primeiro, inteira e quebrada na largura; os
+// dados que a lista já resume vêm depois.
+func (a *App) gitGraphDetailLines(width int) []graphPaneLine {
 	node, ok := a.selectedGitGraphNode()
 	if !ok {
 		return []graphPaneLine{{text: "selecione um commit", style: StyleMuted}}
 	}
 	c := node.commit
-	lines := []graphPaneLine{
-		{prefix: StyleMuted.Render("Commit  "), text: c.Hash, style: StyleAccent},
-		{prefix: StyleMuted.Render("Author  "), text: c.Author + " <" + c.AuthorEmail + ">", style: StyleWarning},
-		{prefix: StyleMuted.Render("Date    "), text: c.Date, style: StyleNormal},
+	body := ""
+	if a.gitGraphDetailHash == c.Hash {
+		_, body, _ = strings.Cut(strings.TrimSpace(a.gitGraphDetailMsg), "\n")
 	}
-	if len(c.Refs) > 0 {
-		lines = append(lines, graphPaneLine{
-			prefix: StyleMuted.Render("Refs    "),
-			text:   strings.Join(c.Refs, ", "),
-			style:  lipgloss.NewStyle().Foreground(ColorPink).Bold(true),
-		})
-	}
-	for i, parent := range c.Parents {
-		label := "Parent  "
-		if i > 0 {
-			label = "        "
-		}
-		lines = append(lines, graphPaneLine{prefix: StyleMuted.Render(label), text: shortGitHash(parent), style: StyleAccent})
+	var lines []graphPaneLine
+	for _, l := range wrapCommitBody(c.Subject, width) {
+		lines = append(lines, graphPaneLine{text: l, style: StyleNormal.Bold(true)})
 	}
 	lines = append(lines, graphPaneLine{})
-
-	body := c.Subject
-	if a.gitGraphDetailHash == c.Hash && a.gitGraphDetailMsg != "" {
-		body = a.gitGraphDetailMsg
+	if body = strings.TrimSpace(body); body != "" {
+		for _, l := range wrapCommitBody(body, width) {
+			lines = append(lines, graphPaneLine{text: l, style: StyleNormal})
+		}
+		lines = append(lines, graphPaneLine{})
 	}
-	for _, l := range strings.Split(strings.ReplaceAll(strings.TrimRight(body, "\n"), "\t", "    "), "\n") {
-		lines = append(lines, graphPaneLine{text: sanitizeTerminalLine(l), style: StyleNormal})
+
+	fact := func(label, text string, style lipgloss.Style) {
+		lines = append(lines, graphPaneLine{prefix: StyleMuted.Render(padRight(label, 8)), text: text, style: style})
+	}
+	if len(c.Refs) > 0 {
+		fact("refs", strings.Join(c.Refs, ", "), lipgloss.NewStyle().Foreground(ColorPink).Bold(true))
+	}
+	fact("autor", c.Author+" <"+c.AuthorEmail+">", StyleNormal)
+	fact("data", c.Date, StyleNormal)
+	fact("commit", c.Hash, StyleAccent)
+	for i, parent := range c.Parents {
+		label := "pai"
+		if i > 0 {
+			label = ""
+		}
+		fact(label, shortGitHash(parent), StyleAccent)
 	}
 	return lines
 }
 
+// wrapCommitBody quebra a mensagem na largura. Item de lista já vem quebrado em
+// 72 colunas pelo autor: a continuação recuada é juntada antes, senão a quebra
+// nova cairia no meio da antiga.
+func wrapCommitBody(text string, width int) []string {
+	var paras []string
+	for _, l := range strings.Split(strings.ReplaceAll(text, "\t", "    "), "\n") {
+		l = strings.TrimRight(sanitizeTerminalLine(l), " \r")
+		trimmed := strings.TrimLeft(l, " ")
+		if n := len(paras); n > 0 && trimmed != "" && trimmed != l && isBullet(paras[n-1]) && !isBullet(l) {
+			paras[n-1] += " " + trimmed
+			continue
+		}
+		paras = append(paras, l)
+	}
+	var out []string
+	for _, p := range paras {
+		indent := ""
+		if isBullet(p) {
+			indent = strings.Repeat(" ", len(p)-len(strings.TrimLeft(p, " "))+2)
+		}
+		for i, l := range strings.Split(ansi.Wrap(p, maxInt(10, width-len(indent)), ""), "\n") {
+			if i > 0 {
+				l = indent + strings.TrimLeft(l, " ")
+			}
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+func isBullet(l string) bool {
+	l = strings.TrimLeft(l, " ")
+	return strings.HasPrefix(l, "- ") || strings.HasPrefix(l, "* ")
+}
+
 func (a *App) gitGraphFilesTitle() string {
-	title := "CHANGED FILES"
+	title := "ARQUIVOS"
 	node, ok := a.selectedGitGraphNode()
 	if !ok || a.gitGraphDetailHash != node.commit.Hash {
 		return title
@@ -649,7 +728,7 @@ func (a *App) gitGraphFilesTitle() string {
 		ins += f.Insertions
 		del += f.Deletions
 	}
-	return fmt.Sprintf("%s (%d)  +%d -%d", title, len(a.gitGraphDetailFiles), ins, del)
+	return fmt.Sprintf("%s · %d · +%d -%d", title, len(a.gitGraphDetailFiles), ins, del)
 }
 
 func (a *App) gitGraphFilesLines() []graphPaneLine {
@@ -665,10 +744,11 @@ func (a *App) gitGraphFilesLines() []graphPaneLine {
 	}
 	lines := make([]graphPaneLine, 0, len(a.gitGraphDetailFiles))
 	for _, f := range a.gitGraphDetailFiles {
-		prefix := StyleHealthy.Render(padRight(fmt.Sprintf("+%d", f.Insertions), 6)) +
-			StyleUnhealthy.Render(padRight(fmt.Sprintf("-%d", f.Deletions), 6)) +
-			StyleMuted.Render("│ ")
-		lines = append(lines, graphPaneLine{prefix: prefix, text: f.Path, style: StyleNormal})
+		prefix := StyleHealthy.Render(padLeft(fmt.Sprintf("+%d", f.Insertions), 5)) + " " +
+			StyleUnhealthy.Render(padLeft(fmt.Sprintf("-%d", f.Deletions), 5)) + "  "
+		// Nome antes da pasta: é ele que identifica, e o corte vem da direita.
+		dir, name := path.Split(f.Path)
+		lines = append(lines, graphPaneLine{prefix: prefix, text: name, dim: "  " + strings.TrimSuffix(dir, "/"), style: StyleNormal})
 	}
 	return lines
 }

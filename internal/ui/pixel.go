@@ -38,18 +38,18 @@ var tabArts = map[Tab]pixelArt{
 		"................",
 	},
 	TabGit: {
-		"...lll..........",
-		"..laaal.........",
-		"..laaal...lll...",
-		"...lll...laaal..",
-		"....b....laaal..",
-		"....b.....lll...",
-		"....b......b....",
-		"....b....bbb....",
-		"....bbbbbb......",
-		"...lll..........",
-		"..laaal.........",
-		"...lll..........",
+		"......llll......",
+		".....laaaal.....",
+		".....laaaal.....",
+		"...bblaaaalbb...",
+		"..bb..llll..bb..",
+		"..b..........b..",
+		"..b..........b..",
+		".llll......llll.",
+		"laaaal....laaaal",
+		"laaaalbbbblaaaal",
+		"laaaalbbbblaaaal",
+		".llll......llll.",
 	},
 	TabWorktrees: {
 		"......ssss......",
@@ -380,13 +380,14 @@ func tabArtFrame(t Tab, frame int) []string {
 	return renderPixels(rows, func(c byte, _ int) (lipgloss.Color, bool) { return inkFor(c, accent) })
 }
 
-// gitNode numera os três nós do desenho do Git de baixo para cima.
+// gitNode numera os três nós do desenho do Git no sentido do merge: esquerda,
+// o de cima (a branch) e direita.
 func gitNode(x, y int) int {
 	switch {
-	case y > 8:
-		return 0
-	case x > 8:
+	case y < 7:
 		return 1
+	case x < pixelArtW/2:
+		return 0
 	}
 	return 2
 }
@@ -542,8 +543,10 @@ func (a *App) tabLabel(label string, active bool) string {
 
 // onPanel repõe o fundo das barras depois de cada reset. Sem isso o fundo some
 // onde houver texto estilizado e a barra sai em retalhos.
-func onPanel(s string) string {
-	mark, _, _ := strings.Cut(lipgloss.NewStyle().Background(ColorBgPanel).Render("x"), "x")
+func onPanel(s string) string { return onColor(s, ColorBgPanel) }
+
+func onColor(s string, bg lipgloss.Color) string {
+	mark, _, _ := strings.Cut(lipgloss.NewStyle().Background(bg).Render("x"), "x")
 	if mark == "" { // terminal sem cor
 		return s
 	}

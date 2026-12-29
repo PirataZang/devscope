@@ -650,7 +650,7 @@ func pendingMarks(p core.Project) string {
 // projectStatusWord é a ÚNICA fonte da palavra de estado do app.
 //
 // Havia duas: statusLabel escrevia "Running/Degraded/Stopped/Unknown" na
-// sidebar e no cabeçalho de módulo, e esta escrevia "rodando/degradado/parado"
+// cabeçalho do projeto e no do módulo, e esta escrevia "rodando/degradado/parado"
 // no dashboard. O mesmo projeto, na mesma tela, com dois nomes para o mesmo
 // estado — e um deles em inglês, num app em português (§10).
 //
@@ -1000,7 +1000,7 @@ func projectStatusStyle(s core.ProjectStatus) lipgloss.Style {
 	}
 }
 
-// statusLabel é o rótulo usado fora da tabela (sidebar, barra de módulo). Mesmo
+// statusLabel é o rótulo usado fora da tabela (cabeçalho, barra de módulo). Mesmo
 // vocabulário do dashboard: o pulso em Braille virava "⋯ Stop" em fonte pequena.
 func statusLabel(s core.ProjectStatus, frame int) string {
 	glyph, _ := statusDot(s, frame)

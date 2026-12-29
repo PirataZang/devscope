@@ -113,7 +113,7 @@ func fetchCloudflareAccount() tea.Cmd {
 	}
 }
 
-// handleCloudflareAccount guarda a conta e refaz a sidebar: é ela que decide
+// handleCloudflareAccount guarda a conta e refaz o cabeçalho: é ela que decide
 // se o módulo aparece no projeto aberto.
 func (a *App) handleCloudflareAccount(msg cfdAccountMsg) tea.Cmd {
 	c := &a.cfd

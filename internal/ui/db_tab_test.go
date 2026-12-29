@@ -64,12 +64,9 @@ func TestDbLandingEnterAndEsc(t *testing.T) {
 
 func TestSidebarShowsDatabaseTool(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabDatabase}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "DADOS") || !strings.Contains(got, "Database") {
 		t.Fatalf("sidebar missing Database tool: %q", got)
-	}
-	if !strings.Contains(got, "tab · shift+tab") {
-		t.Fatalf("footer should mention tab · shift+tab: %q", got)
 	}
 }
 

@@ -85,7 +85,7 @@ func TestJsonShiftSelectAndCtrlWord(t *testing.T) {
 
 func TestSidebarHidesJSON(t *testing.T) {
 	a := &App{width: 120, height: 40, tab: TabNginx}
-	got := stripANSI(a.renderProjectSidebar())
+	got := stripANSI(a.renderProjectHeader())
 	if !strings.Contains(got, "REDE") || !strings.Contains(got, "Nginx") {
 		t.Fatalf("sidebar missing REDE/Nginx: %q", got)
 	}

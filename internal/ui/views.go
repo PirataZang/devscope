@@ -86,10 +86,10 @@ func (t Tab) String() string {
 	}
 }
 
-// AllTabs é a ordem de navegação do `tab`, e tem de ser a MESMA da sidebar
+// AllTabs é a ordem de navegação do `tab`, e tem de ser a MESMA do cabeçalho
 // (PROJETO → CÓDIGO → EXECUÇÃO → REDE → DADOS): quando as duas divergem, o
 // `tab` pula para uma linha que está acima na tela e a navegação vira loteria.
-// project_sidebar_test.go trava as duas juntas.
+// module_caps_test.go trava as duas juntas.
 //
 // É a lista COMPLETA. Quem decide o que aparece é App.visibleTabs(), que filtra
 // por capacidade do projeto (module_caps.go).

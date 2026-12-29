@@ -378,7 +378,7 @@ func (a *App) updateRelax(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (a *App) renderRelax() string {
-	panelH := a.projectPanelHeight()
+	panelH := a.projectScreenHeight()
 	sidebar := a.renderRelaxSidebar(panelH)
 	sidebarW := lipgloss.Width(sidebar)
 	contentW := maxInt(24, a.width-sidebarW-3)
@@ -415,7 +415,7 @@ func (a *App) renderRelaxSidebar(height int) string {
 	rows = append(rows, relaxBanner(inner, a.relaxRainbowTime())...)
 	rows = append(rows, StyleMuted.Render(truncate("respira · nada roda aqui", inner)))
 	rows = append(rows, ruleColored(inner, accent))
-	rows = append(rows, sidebarGroupLabel("ANIMATIONS", inner, accent))
+	rows = append(rows, navGroupLabel("ANIMATIONS", inner, accent))
 	// A lista rola pra manter a cena escolhida à vista: com dezesseis cenas
 	// ela deixa de caber em terminal baixo, e antes as últimas simplesmente
 	// sumiam do menu.

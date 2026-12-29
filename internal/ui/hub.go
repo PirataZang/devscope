@@ -16,7 +16,7 @@ import (
 // Ver docs/DESIGN.md §1.8.
 
 // hubAreas são os grupos da navegação menos PROJETO, que é esta tela.
-func hubAreas() []sidebarGroup { return sidebarGroups()[1:] }
+func hubAreas() []navGroup { return navGroups()[1:] }
 
 // hubIcons: o módulo que empresta o desenho a cada área.
 var hubIcons = []Tab{TabGit, TabContainers, TabNginx, TabDatabase}
@@ -121,7 +121,7 @@ func (a *App) handleHubKeys(msg tea.KeyMsg, p *core.Project) (tea.Cmd, bool) {
 }
 
 func (a *App) renderHub(p *core.Project) string {
-	w, h := maxInt(40, a.width), a.projectPanelHeight()
+	w, h := maxInt(40, a.width), a.projectScreenHeight()
 	icons := h >= 27 && w >= 84
 
 	rows := a.hubHeader(p, w, icons)

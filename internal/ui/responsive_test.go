@@ -392,18 +392,10 @@ func TestResponsiveBoundedScenesStayHonest(t *testing.T) {
 //
 // Densidade pura não serve de métrica: ela mede quantos projetos o usuário tem,
 // não a qualidade do layout. Contiguidade mede o layout.
-// A visão de projeto compõe sidebar + conteúdo lado a lado, e a sidebar tem
-// nav no topo e rodapé no pé por desenho próprio — o vão entre os dois não é
-// buraco do layout do módulo. Essas telas são medidas no painel isolado, pelo
-// teste da §1.5, não aqui.
-func hasSidebar(name string) bool {
-	return strings.HasPrefix(name, "módulo/") || strings.HasPrefix(name, "git/") || strings.HasPrefix(name, "containers/")
-}
-
 func TestResponsiveVoidStaysAtTheEnd(t *testing.T) {
 	for _, sc := range responsiveScenes() {
 		// Prompt e estado vazio não têm o que mostrar; o vão é a moldura deles.
-		if strings.HasPrefix(sc.name, "relax") || hasSidebar(sc.name) || isBounded(sc.name) {
+		if strings.HasPrefix(sc.name, "relax") || isBounded(sc.name) {
 			continue
 		}
 		for _, sz := range responsiveSizes {
