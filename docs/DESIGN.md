@@ -82,8 +82,13 @@ inteira para o módulo. Era uma barra lateral de 26 colunas: com três módulos 
 
 | terminal | altura | o que mostra |
 |----------|--------|--------------|
-| 100×40 ou maior (`headerArt`) | 8 linhas | ilustração, projeto, estado, servidor, branch, pasta, módulos e o resumo do módulo atual |
+| 120×40 ou maior (`headerArt`) | 10 linhas | projeto, estado e servidor; um bloco por módulo da área; ao lado, branch, pasta e o resumo do módulo atual |
 | menor | 2 linhas | projeto, estado e branch numa linha; módulos na outra |
+
+Cada bloco (`headerTile`) tem a ilustração e o nome do módulo. Só o ativo tem
+cor, movimento, borda em degradê e o nome numa barra cheia; os outros usam
+`tabArtDim`, parado e quase sem cor. Na Visão Geral detalhada, que mostra as
+cinco áreas, fica só o bloco do módulo ativo e os outros viram texto ao lado.
 
 `projectPanelHeight()` já desconta o cabeçalho; a tela inteira é
 `projectScreenHeight()`. O módulo desenhado embaixo dele (`underHeader`) não
@@ -762,7 +767,7 @@ Cada módulo tem um ícone de 16×12 pixels; duas linhas de pixels viram uma de
 - O mapa usa letras, e cada letra é um **papel do tema** (`inkFor`): `a` cor do
   módulo, `b` sombra, `l` luz, `w` texto, `d` painel, `m` apagado, `s` `y` `r`
   verde, amarelo e vermelho. Nenhum hex, então o ícone muda com o tema.
-- Ele aparece uma vez por tela: no cabeçalho do projeto, em movimento, ou na
+- Ele aparece uma vez por tela: no menu em blocos do cabeçalho (§1.2) ou na
   faixa de abertura (§1.5) quando o cabeçalho está na versão de duas linhas.
 - Na tela inicial, o projeto selecionado leva o emblema da stack (`stackBadge`):
   a sigla em pixel sobre a cor dela.

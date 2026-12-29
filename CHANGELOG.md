@@ -39,9 +39,10 @@ e este projeto segue o [Versionamento Semântico](https://semver.org/).
   - Ambiente lido do compose e do `conf.d/` do nginx-main; o que precisar fixar vai na seção `Nginx:` do `user_config.txt`
 
 ### Changed
-- **Cabeçalho no lugar da barra lateral** — projeto, estado, branch e os módulos da área ficam numa faixa no topo, e o módulo usa a largura inteira do terminal
-  - A ilustração do módulo mora nessa faixa e se move; a do Git foi redesenhada: branch, commits e merge acendem em sequência
-  - Em terminal menor que 100×40 a faixa tem duas linhas
+- **Menu em blocos no lugar da barra lateral** — os módulos da área ficam no topo, cada um num bloco com a própria ilustração em pixel art, e o módulo aberto usa a largura inteira do terminal
+  - O módulo atual tem cor e se move; os outros ficam apagados. Branch, pasta e pendências aparecem ao lado
+  - A ilustração do Git foi redesenhada: branch, commits e merge acendem em sequência
+  - Em terminal menor que 120×40 o menu vira uma linha de texto
 - **Git Graph mais legível** — commits à esquerda na altura toda, com o commit e os arquivos dele à direita; em terminal estreito a lista fica em cima
   - A mensagem do commit aparece inteira, quebrada na largura do painel, antes dos dados
   - Branches e tags viram pílulas; nos arquivos, o nome vem antes da pasta

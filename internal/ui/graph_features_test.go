@@ -444,10 +444,8 @@ func TestGitGraphScreenIsNotReframed(t *testing.T) {
 		if strings.Contains(view, " linhas") {
 			t.Fatalf("%v: a moldura extra voltou:\n%s", sz, view)
 		}
-		want := 3
-		if a.headerArt() {
-			want++
-		}
+		view = strings.Join(lines[a.headerHeight():], "\n") // sem os blocos do menu
+		const want = 3
 		if o, c := strings.Count(view, "╭"), strings.Count(view, "╰"); o != want || c != want {
 			t.Fatalf("%v: %d painéis abrem e %d fecham:\n%s", sz, o, c, view)
 		}

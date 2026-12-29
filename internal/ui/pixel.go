@@ -351,7 +351,12 @@ func tabArt(t Tab) []string { return tabArtFrame(t, 0) }
 
 // tabArtFrame é a mesma ilustração em movimento. O quadro 0 é o desenho parado:
 // luzes piscam, os nós do Git acendem em sequência e a baleia sobe e desce.
-func tabArtFrame(t Tab, frame int) []string {
+func tabArtFrame(t Tab, frame int) []string { return drawTabArt(t, frame, false) }
+
+// tabArtDim é o desenho do módulo que não está aberto: parado e quase sem cor.
+func tabArtDim(t Tab) []string { return drawTabArt(t, 0, true) }
+
+func drawTabArt(t Tab, frame int, dim bool) []string {
 	art, ok := tabArts[t]
 	if !ok {
 		art = tabArts[TabLogs]
@@ -377,7 +382,13 @@ func tabArtFrame(t Tab, frame int) []string {
 		rows = moved
 	}
 	accent := tabAccentColor(t)
-	return renderPixels(rows, func(c byte, _ int) (lipgloss.Color, bool) { return inkFor(c, accent) })
+	return renderPixels(rows, func(c byte, _ int) (lipgloss.Color, bool) {
+		ink, ok := inkFor(c, accent)
+		if dim && c != 'd' {
+			ink = mixColor(mixColor(ink, ColorMuted, .7), ColorBg, .3)
+		}
+		return ink, ok
+	})
 }
 
 // gitNode numera os três nós do desenho do Git no sentido do merge: esquerda,

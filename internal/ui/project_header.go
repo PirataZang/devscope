@@ -11,16 +11,19 @@ import (
 	"github.com/devscope/devscope/pkg/version"
 )
 
-// Cabeçalho do projeto: em que projeto você está e os módulos da área, numa
-// faixa no topo. O conteúdo fica com a largura inteira do terminal.
+// Cabeçalho do projeto: em que projeto você está e os módulos da área, cada um
+// num bloco com a própria ilustração. O conteúdo fica com a largura inteira.
 
-// headerArt: há espaço para a faixa alta, com a ilustração do módulo. Sem ele
-// sobram duas linhas: projeto e módulos.
-func (a *App) headerArt() bool { return a.height >= 40 && a.width >= 100 }
+// tileH é a altura do bloco: moldura, ilustração e nome.
+const tileH = pixelArtH + 3
+
+// headerArt: há espaço para os blocos. A área maior tem cinco módulos, que com
+// a coluna de fatos pedem 120 colunas. Sem isso o menu vira uma linha de texto.
+func (a *App) headerArt() bool { return a.height >= 40 && a.width >= 120 }
 
 func (a *App) headerHeight() int {
 	if a.headerArt() {
-		return pixelArtH + 2
+		return tileH + 1
 	}
 	return 2
 }
@@ -35,32 +38,78 @@ func (a *App) renderProjectHeader() string {
 		return a.headerTitle(p, width) + "\n" + truncateVisible(a.headerNav(width, 1)[0], width)
 	}
 
-	accent := tabAccentColor(a.tab)
-	inner := width - pixelArtW - 7 // moldura, margens e o vão depois do desenho
-	text := []string{a.headerTitle(p, inner), "", ""}
+	// Com todas as áreas na tela não há largura para um bloco por módulo: fica
+	// o do módulo ativo, e os outros viram texto ao lado.
+	tabs := []Tab{a.tab}
+	scope := a.navScope()
+	if len(scope) == 1 {
+		tabs = tabs[:0]
+		for _, t := range scope[0].tabs {
+			if a.tabVisible(t) {
+				tabs = append(tabs, t)
+			}
+		}
+	}
+	inner := pixelArtW
+	if len(tabs)*(pixelArtW+5)+36 <= width {
+		inner += 2
+	}
+	blocks := make([]string, 0, 2*len(tabs)+1)
+	for _, t := range tabs {
+		blocks = append(blocks, a.headerTile(t, inner), " ")
+	}
+	room := width - len(tabs)*(inner+3) - 1
+
+	var side []string
 	if p != nil {
-		text[1] = headerPlace(p, inner)
-	}
-	nav := a.headerNav(inner, 3)
-	text = append(text, nav...)
-	if summary := ""; p != nil && len(nav) < 3 {
-		if summary = tabSummary(p, a.tab); summary != "" {
-			text = append(text, StyleMuted.Render(truncate(summary, inner)))
+		if p.Git != nil && p.Git.Branch != "" {
+			side = append(side, headerBranch(p, room))
 		}
+		side = append(side, StyleMuted.Render(elideLeft(shortenPath(p.Path), room)))
 	}
-	body := make([]string, pixelArtH)
-	for i, px := range tabArtFrame(a.tab, a.animFrame) {
-		line := "  " + px + "  "
-		if i < len(text) {
-			line += text[i]
+	side = append(side, "")
+	if len(scope) == 1 {
+		side = append(side, lipgloss.NewStyle().Foreground(scope[0].color).Bold(true).Render(scope[0].title))
+		if p != nil {
+			side = append(side, StyleMuted.Render(truncate(tabSummary(p, a.tab), room)))
 		}
-		body[i] = padRightVisible(line, width-2)
+		if hint := a.hiddenHint(); hint != "" {
+			side = append(side, "", hint)
+		}
+	} else {
+		side = append(side, a.headerNav(room, tileH-1-len(side))...)
 	}
-	return framed("devscope "+versionLabel(), body, width-2, pixelArtH, true, accent, mixColor(accent, ColorBorder, .6))
+	for i := range side {
+		side[i] = " " + truncateVisible(side[i], room)
+	}
+	blocks = append(blocks, "\n"+strings.Join(side, "\n"))
+	return a.headerTitle(p, width) + "\n" + lipgloss.JoinHorizontal(lipgloss.Top, blocks...)
 }
 
-// headerTitle: projeto e estado à esquerda, servidor à direita. O servidor é o
-// primeiro a sair quando falta largura.
+// headerTile é o bloco de um módulo. Só o ativo tem cor, movimento e o nome
+// numa barra cheia; nos outros a ilustração fica apagada.
+func (a *App) headerTile(t Tab, inner int) string {
+	active := t == a.tab
+	accent := tabAccentColor(t)
+	art, name := tabArtDim(t), StyleMuted
+	if active {
+		art = tabArtFrame(t, a.animFrame)
+		name = lipgloss.NewStyle().Foreground(ColorBg).Background(accent).Bold(true)
+	}
+	center := func(s string) string {
+		left := (inner - lipgloss.Width(s)) / 2
+		return padRightVisible(strings.Repeat(" ", left)+s, inner)
+	}
+	body := make([]string, 0, tileH-2)
+	for _, l := range art {
+		body = append(body, center(l))
+	}
+	body = append(body, name.Render(center(t.String())))
+	return framed("", body, inner, len(body), active, accent, mixColor(accent, ColorBorder, .4))
+}
+
+// headerTitle: projeto e estado à esquerda, versão e servidor à direita, que
+// são os primeiros a sair quando falta largura.
 func (a *App) headerTitle(p *core.Project, width int) string {
 	name := "projeto"
 	if p != nil {
@@ -74,20 +123,11 @@ func (a *App) headerTitle(p *core.Project, width int) string {
 			left += "  " + headerBranch(p, 28)
 		}
 	}
-	host := StyleMuted.Render(moduleHostname())
+	host := StyleMuted.Render("devscope " + versionLabel() + " · " + moduleHostname())
 	if lipgloss.Width(left)+lipgloss.Width(host)+2 > width {
 		return truncateVisible(left, width)
 	}
 	return joinWithSpacer(left, host, width)
-}
-
-// headerPlace: branch e pasta. A pasta perde o começo, que é a parte comum.
-func headerPlace(p *core.Project, width int) string {
-	line := ""
-	if p.Git != nil && p.Git.Branch != "" {
-		line = headerBranch(p, width/2) + "   "
-	}
-	return line + StyleMuted.Render(elideLeft(shortenPath(p.Path), maxInt(8, width-lipgloss.Width(line))))
 }
 
 func headerBranch(p *core.Project, width int) string {

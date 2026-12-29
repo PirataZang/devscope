@@ -55,7 +55,7 @@ func TestHeaderKeepsActiveTabVisible(t *testing.T) {
 				if lipgloss.Width(head) > sz[0] {
 					t.Fatalf("%v %v: passa da largura:\n%s", sz, tab, stripANSI(head))
 				}
-				if !strings.Contains(stripANSI(head), tabGlyph(tab)+" "+tab.String()) {
+				if !strings.Contains(stripANSI(head), tab.String()) {
 					t.Fatalf("%v %v: o módulo ativo sumiu:\n%s", sz, tab, stripANSI(head))
 				}
 			}
