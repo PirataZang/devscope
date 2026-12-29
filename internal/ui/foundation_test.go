@@ -182,9 +182,10 @@ func TestDensityTiers(t *testing.T) {
 		tiny, compact, dashComp bool
 	}{
 		{200, 60, false, false, false},
-		{120, 40, false, false, false},
-		{120, 30, false, true, false}, // altura 30: compacto no módulo (< 34), ainda folgado na tela inicial (< 28)
-		{100, 40, false, true, false},
+		{120, 40, false, false, true},
+		{120, 48, false, false, false}, // o logo só entra na tela inicial a partir de 44 linhas
+		{120, 30, false, true, true},
+		{100, 40, false, true, true},
 		{80, 24, false, true, true},
 		{80, 20, true, true, true},
 		{0, 0, false, false, false}, // antes do primeiro WindowSizeMsg

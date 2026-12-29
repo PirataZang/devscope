@@ -1,32 +1,6 @@
 package ui
 
-import (
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
-)
-
-func (a *App) updateFuzzy(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.String() {
-	case "esc":
-		a.fuzzyOn = false
-		a.fuzzyInput = ""
-	case "enter":
-		a.fuzzyOn = false
-		a.filter = a.fuzzyInput
-		a.fuzzyInput = ""
-		a.dashboardScroll = 0
-		a.cursor = 0
-	case "backspace":
-		if len(a.fuzzyInput) > 0 {
-			a.fuzzyInput = a.fuzzyInput[:len(a.fuzzyInput)-1]
-		}
-	default:
-		if len(msg.String()) == 1 {
-			a.fuzzyInput += msg.String()
-		}
-	}
-	return a, nil
-}
+import tea "github.com/charmbracelet/bubbletea"
 
 func (a *App) updateDeployConfirm(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
@@ -76,13 +50,4 @@ func (a *App) updateContainerClosePortConfirm(msg tea.KeyMsg) (tea.Model, tea.Cm
 		a.containerStatusMsg = "fechar porta cancelado"
 	}
 	return a, nil
-}
-
-func (a *App) renderFuzzyPrompt() string {
-	return lipgloss.JoinVertical(lipgloss.Left,
-		a.renderHeader(),
-		"",
-		StylePanel.Render("Fuzzy search: "+a.fuzzyInput+"█"),
-		a.renderStatusBar("busca em nome, path, framework, branch | enter confirm | esc cancel"),
-	)
 }

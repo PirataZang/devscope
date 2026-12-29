@@ -32,7 +32,7 @@ func helpGroups() []helpGroup {
 		{"GERAL", ColorAccent, []helpBlock{
 			{"AS TRÊS CAMADAS", []helpEntry{
 				{"GLOBAL", "vale em qualquer tela: ? ajuda · q sair · esc voltar"},
-				{"CONTEXTUAL", "vale nesta tela: t módulos · / filtrar · r atualizar"},
+				{"CONTEXTUAL", "vale nesta tela: t módulos · / ir para · r atualizar"},
 				{"LOCAL", "vale no módulo aberto: s é stash no Git e parar no ngrok"},
 				{"quem vence", "LOCAL antes de CONTEXTUAL antes de GLOBAL"},
 			}},
@@ -48,10 +48,11 @@ func helpGroups() []helpGroup {
 				{"q", "sair do DevScope"},
 			}},
 			{"TELA INICIAL", []helpEntry{
-				{"/", "filtrar projetos ao vivo"},
+				{"/ · ctrl+p", "ir para projeto ou módulo: \"loja logs\""},
+				{"←→", "andar entre os cartões e entre as listas"},
+				{"f", "filtrar projetos ao vivo"},
 				{"p", "só projetos com pendência de git (± alterações · ↑ enviar · ↓ receber)"},
 				{"shift+P", "portas: quem está usando cada porta da máquina"},
-				{"ctrl+p", "busca fuzzy de projetos"},
 				{"g · c", "abrir direto em Git / Containers"},
 				{"shift+E", "terminal no diretório do projeto"},
 				{"ctrl+O · shift+O", "agente de IA no projeto"},
@@ -66,7 +67,13 @@ func helpGroups() []helpGroup {
 				{"o", "abrir no navegador"},
 				{"r · esc", "atualizar / voltar"},
 			}},
-			{"VISÃO GERAL", []helpEntry{
+			{"TELA DO PROJETO", []helpEntry{
+				{"1 · 2 · 3 · 4", "Código / Execução / Rede / Dados"},
+				{"←→", "área anterior / próxima"},
+				{"/", "ir para outro projeto ou módulo"},
+				{"v", "detalhes: containers, saúde e disco (abre e fecha)"},
+			}},
+			{"VISÃO GERAL (v)", []helpEntry{
 				{"x", "limpar pastas geradas (node_modules, vendor, target…)"},
 				{"r", "atualizar e medir o disco de novo"},
 			}},

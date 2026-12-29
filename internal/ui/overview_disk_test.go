@@ -10,7 +10,7 @@ import (
 
 func TestOverviewDiskBoxAndConfirm(t *testing.T) {
 	a := responsiveApp(140, 44)
-	a.view, a.tab = ViewProject, TabOverview
+	a.view, a.tab, a.overviewDetail = ViewProject, TabOverview, true
 	p := a.selectedProject
 	a.diskPath = p.Path
 	a.diskTargets = []collectors.CleanTarget{

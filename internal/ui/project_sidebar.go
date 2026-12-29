@@ -204,7 +204,7 @@ func (a *App) sidebarNavBlockDense(p *core.Project, width int) []string {
 // junto — era o "MANAGER" vazio embaixo de projeto sem Docker.
 func (a *App) sidebarNav(p *core.Project, width int, spaced bool) []string {
 	var rows []string
-	for _, g := range sidebarGroups() {
+	for _, g := range a.sidebarScope() {
 		visible := make([]Tab, 0, len(g.tabs))
 		for _, t := range g.tabs {
 			if a.tabVisible(t) {
@@ -228,6 +228,18 @@ func (a *App) sidebarNav(p *core.Project, width int, spaced bool) []string {
 	return rows
 }
 
+// sidebarScope: dentro de um módulo o trilho mostra só a área dele; as outras
+// estão a um esc, na tela do projeto. Na Visão Geral detalhada e nos módulos
+// fora do menu (Logs, JSON, JWT) aparecem todas.
+func (a *App) sidebarScope() []sidebarGroup {
+	for _, g := range hubAreas() {
+		if slices.Contains(g.tabs, a.tab) {
+			return []sidebarGroup{g}
+		}
+	}
+	return sidebarGroups()
+}
+
 // sidebarHiddenHint é a promessa de que nada sumiu: uma linha dizendo quantos
 // módulos estão fora e qual tecla os traz de volta. Sem ela, esconder módulo
 // seria perder funcionalidade — com ela é hierarquia.
@@ -236,7 +248,14 @@ func (a *App) sidebarHiddenHint(width int, spaced bool) []string {
 	if a.showAllModules {
 		line = sidebarHintLine("todos os módulos", "t", width)
 	} else {
-		n := a.hiddenTabCount()
+		n := 0
+		for _, g := range a.sidebarScope() {
+			for _, t := range g.tabs {
+				if !a.tabVisible(t) {
+					n++
+				}
+			}
+		}
 		if n == 0 {
 			return nil
 		}

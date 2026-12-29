@@ -169,7 +169,10 @@ type App struct {
 	gitMarkedBranch             string
 	gitBranches                 []core.GitBranch
 	gitBranchDenylist           map[string]struct{}
-	dashboardScroll             int
+	cursorPath                  string // projeto sob o cursor da tela inicial
+	hubArea                     int
+	hubTab                      Tab
+	overviewDetail              bool // Visão Geral completa no lugar das áreas
 	dashboardSubview            dashboardSubview
 	portsList                   []portRow
 	portsLoading                bool
@@ -664,6 +667,7 @@ type App struct {
 	ghaTriggered                map[string]time.Time
 	fuzzyOn                     bool
 	fuzzyInput                  string
+	fuzzyCursor                 int
 	deployConfirm               bool
 	containerConfirmRemove      bool
 	projectLogs                 string
@@ -866,10 +870,6 @@ func (a *App) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		a.width = msg.Width
 		a.height = msg.Height
-		if a.view == ViewDashboard {
-			projects := filterNestedProjects(sortProjects(a.filteredProjects()))
-			a.syncDashboardScroll(len(projects))
-		}
 		return a, nil
 
 	case animTickMsg:
@@ -1232,27 +1232,23 @@ func (a *App) updateFilter(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		a.filterOn = false
 		a.filterInput = ""
 		a.filter = ""
-		a.cursor = 0
-		a.dashboardScroll = 0
+		a.resetHomeCursor()
 	case "enter":
 		a.filterOn = false
 		a.filter = strings.TrimSpace(a.filterInput)
 		a.filterInput = ""
-		a.dashboardScroll = 0
 	case "backspace":
 		if len(a.filterInput) > 0 {
 			r := []rune(a.filterInput)
 			a.filterInput = string(r[:len(r)-1])
 		}
 		a.filter = strings.TrimSpace(a.filterInput)
-		a.cursor = 0
-		a.dashboardScroll = 0
+		a.resetHomeCursor()
 	default:
 		if len(msg.String()) == 1 {
 			a.filterInput += msg.String()
 			a.filter = strings.TrimSpace(a.filterInput)
-			a.cursor = 0
-			a.dashboardScroll = 0
+			a.resetHomeCursor()
 		}
 	}
 	return a, nil
@@ -1307,8 +1303,7 @@ func (a *App) updateKey(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 
 	case msg.String() == "ctrl+p":
 		if a.view == ViewDashboard {
-			a.fuzzyOn = true
-			a.fuzzyInput = a.filter
+			a.openJump()
 			return a, nil
 		}
 	}
@@ -1377,10 +1372,12 @@ func (a *App) updateDashboard(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		return a.handlePortsKeys(msg)
 	}
 
-	projects := filterNestedProjects(sortProjects(a.filteredProjects()))
+	projects := a.homeProjects()
 
 	switch msg.String() {
 	case "/":
+		a.openJump()
+	case "f":
 		a.filterOn = true
 		a.filterInput = a.filter
 		return a, nil
@@ -1389,23 +1386,18 @@ func (a *App) updateDashboard(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			a.filter = ""
 			a.filterInput = ""
 			a.pendingOnly = false
-			a.cursor = 0
-			a.dashboardScroll = 0
+			a.resetHomeCursor()
 		}
 		return a, nil
 	case "up", "k":
-		if a.cursor > 0 {
-			a.cursor--
-			a.syncDashboardScroll(len(projects))
-		}
+		a.moveHome("up", projects)
 	case "down", "j":
-		if a.cursor < len(projects)-1 {
-			a.cursor++
-			a.syncDashboardScroll(len(projects))
-		}
+		a.moveHome("down", projects)
+	case "left", "right":
+		a.moveHome(msg.String(), projects)
 	case "enter":
 		if len(projects) > 0 && a.cursor < len(projects) {
-			return a, a.openProject(projects[a.cursor], TabGit)
+			return a, a.openHub(projects[a.cursor])
 		}
 	case "E", "shift+e":
 		if len(projects) > 0 && a.cursor < len(projects) {
@@ -1433,7 +1425,7 @@ func (a *App) updateDashboard(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	case "p":
 		a.pendingOnly = !a.pendingOnly
-		a.cursor, a.dashboardScroll = 0, 0
+		a.resetHomeCursor()
 	case "P", "shift+p":
 		return a, a.openPortsView()
 	case "r":
@@ -1499,7 +1491,7 @@ func (a *App) switchProjectTab(t Tab, p *core.Project) tea.Cmd {
 	var cmds []tea.Cmd
 	switch t {
 	case TabOverview:
-		cmds = append(cmds, a.loadDisk(p))
+		a.overviewDetail = false
 	case TabGit:
 		if p != nil {
 			a.initGitTab(p)
@@ -1635,7 +1627,7 @@ func (a *App) openProject(p core.Project, tab Tab) tea.Cmd {
 		cmds = append(cmds, a.initLogsTab(&cp))
 	}
 	if tab == TabOverview {
-		cmds = append(cmds, a.loadDisk(&cp))
+		a.overviewDetail = false
 	}
 	if tab == TabContainers {
 		cmds = append(cmds, a.requestContainerPreview())
@@ -1745,7 +1737,7 @@ func (a *App) updateProject(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	if a.tab == TabOverview {
-		if cmd, ok := a.handleOverviewKeys(msg, p); ok {
+		if cmd, ok := a.handleHubKeys(msg, p); ok {
 			return a, cmd
 		}
 	}
@@ -1768,6 +1760,12 @@ func (a *App) updateProject(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 				a.syncGitBranchCursor(p.Git.Branches)
 			}
 			return a, nil
+		}
+		// Um nível por vez: o módulo volta para as áreas do projeto.
+		if a.tab != TabOverview {
+			a.focusHub(a.tab)
+			a.closeToolClients()
+			return a, a.switchProjectTab(TabOverview, p)
 		}
 		a.view = ViewDashboard
 		a.selectedProject = nil
@@ -2317,7 +2315,7 @@ func (a *App) View() string {
 	case a.helpOn:
 		content = a.renderHelpScreen(a.renderCurrentView())
 	case a.fuzzyOn:
-		content = a.renderFuzzyPrompt()
+		content = a.renderJump(a.renderCurrentView())
 	case a.containerDetailSearchOn:
 		content = a.renderContainerDetailSearchPrompt()
 	case a.apiSearchOn:
@@ -2414,6 +2412,10 @@ func (a *App) renderProject() string {
 	}
 	if a.tab == TabActions && a.ghaOpen {
 		return a.renderGHATab(p)
+	}
+
+	if a.tab == TabOverview && !a.overviewDetail {
+		return a.renderHub(p)
 	}
 
 	sidebar := a.renderProjectSidebar()
@@ -2822,10 +2824,13 @@ func (a *App) projectHints(compact bool) string {
 			[2]string{"o", "browser"}, [2]string{"x", "fechar"})
 	case a.tab == TabContainers:
 		items = append(items, [2]string{"↑↓", "lista"})
+	case a.tab == TabOverview && a.overviewDetail:
+		items = append(items, [2]string{"v", "áreas"}, [2]string{"x", "limpar disco"}, [2]string{"r", "atualizar"})
+	case a.tab == TabOverview:
+		items = append(items, [2]string{"1-4", "área"}, [2]string{"↑↓", "módulo"}, [2]string{"enter", "abrir"},
+			[2]string{"/", "ir para"}, [2]string{"v", "detalhes"})
 	case !a.moduleClientOpen(a.tab):
 		items = append(items, [2]string{"enter", "abrir " + a.tab.String()})
-	case a.tab == TabOverview:
-		items = append(items, [2]string{"enter", "abrir"}, [2]string{"r", "atualizar"})
 	}
 
 	// Navegação entre módulos e saída fecham a lista, sempre nesta ordem.

@@ -24,18 +24,29 @@ const layoutOverhead = 4
 const emDash = "—"
 
 func (a *App) renderDashboard() string {
-	projects := filterNestedProjects(sortProjects(a.filteredProjects()))
+	projects := a.homeProjects()
 	w := maxInt(44, a.width)
-	tableW := safeTableWidth(a.width)
+	l := a.homeLayoutFor(projects)
 
 	sections := []string{a.renderDashboardHeader(a.snapshot.HostMetrics, w)}
 	if !a.dashboardCompact() {
 		sections = append(sections, a.renderDashboardHero(a.snapshot.HostMetrics, w))
 	}
-	list := append([]string{a.renderProjectsBar(projects, tableW)},
-		strings.Split(a.renderProjectsList(projects, tableW), "\n")...)
-	sections = append(sections,
-		panelBox(panelTitle("PROJETOS", strconv.Itoa(len(projects))), insetLines(list), w, len(list)+2, true))
+	sections = append(sections, " "+a.renderProjectsBar(projects, w-2))
+	if l.cards > 0 {
+		sections = append(sections, a.renderHomeCards(projects, l))
+	}
+	if len(projects) == 0 {
+		empty := a.renderProjectsEmpty(safeTableWidth(a.width))
+		sections = append(sections, panelBox(panelTitle("PROJETOS", "0"), insetLines(empty), w, len(empty)+2, true))
+	} else if l.listH >= 3 {
+		sections = append(sections, a.renderHomeLists(projects, l, w))
+	}
+	// O painel do selecionado vem LOGO ABAIXO da lista, não colado no rodapé:
+	// vazio no meio lê como layout quebrado, embaixo lê como página que acabou.
+	if l.stripH > 0 {
+		sections = append(sections, a.renderSelectedStrip(projects, w, l.stripH)...)
+	}
 
 	body := strings.Join(sections, "\n")
 	footer := a.renderDashboardFooter(w)
@@ -45,12 +56,6 @@ func (a *App) renderDashboard() string {
 	fill := 0
 	if a.height > 0 {
 		fill = maxInt(0, a.height-lipgloss.Height(body)-lipgloss.Height(footer))
-	}
-	// O painel do selecionado vem LOGO ABAIXO da lista, não colado no rodapé:
-	// vazio no meio lê como layout quebrado, embaixo lê como página que acabou.
-	if strip := a.renderSelectedStrip(projects, w); strip != nil && fill >= len(strip) {
-		body += "\n" + strings.Join(strip, "\n")
-		fill -= len(strip)
 	}
 	out := body + strings.Repeat("\n", fill+1) + footer
 	// Garante que nada empurre o rodapé para fora da viewport.
@@ -84,7 +89,11 @@ func (a *App) renderDashboardHeader(m core.HostMetrics, width int) string {
 		right = renderMetricPills(m) + "   " + clock
 	}
 	left := brand
-	if room := width - lipgloss.Width(brand) - lipgloss.Width(right) - 4; room >= 12 {
+	room := width - lipgloss.Width(brand) - lipgloss.Width(right) - 4
+	// Sem o painel dos medidores, o alerta toma o lugar do resumo da máquina.
+	if alert := hostAlert(m); a.dashboardCompact() && alert != "" && room >= lipgloss.Width(alert) {
+		left += "  " + alert
+	} else if room >= 12 {
 		left += "  " + StyleSubtitle.Render(truncate(hostSummary(m), room))
 	}
 	return onPanel(padRightVisible(joinWithSpacer(left, right, width), width))
@@ -239,37 +248,14 @@ func (a *App) renderProjectsFilterLine(width int) string {
 		return StyleMuted.Render("filter ") + StyleNormal.Render(q) +
 			StyleMuted.Render("  esc limpa")
 	}
-	hint := "/ filtrar · nome, path, branch ou framework"
+	hint := "f filtrar · nome, path, branch ou framework"
 	if width < runewidth.StringWidth(hint) {
-		hint = "/ filtrar"
+		hint = "f filtrar"
 	}
 	return StyleMuted.Render(truncate(hint, maxInt(9, width)))
 }
 
 // ─── tabela ─────────────────────────────────────────────────────────────────
-
-func (a *App) renderProjectsList(projects []core.Project, tableW int) string {
-	cols := tableColumns(tableW)
-	viewport := a.dashboardProjectsViewport()
-
-	lines := []string{renderTableHeader(cols)}
-
-	if len(projects) == 0 {
-		return strings.Join(append(lines, a.renderProjectsEmpty(tableW)...), "\n")
-	}
-
-	start := clampCursor(a.dashboardScroll, len(projects))
-	if len(projects) <= viewport {
-		start = 0
-	}
-	end := minInt(start+viewport, len(projects))
-	bar := scrollbarColumn(len(projects), viewport, start, end-start)
-
-	for i := start; i < end; i++ {
-		lines = append(lines, a.renderProjectRow(cols, projects[i], i == a.cursor)+bar[i-start])
-	}
-	return strings.Join(lines, "\n")
-}
 
 func (a *App) renderProjectsEmpty(width int) []string {
 	if q := strings.TrimSpace(a.filter); q != "" {
@@ -294,10 +280,18 @@ func (a *App) renderProjectsEmpty(width int) []string {
 }
 
 func (a *App) renderProjectRow(c tableCols, p core.Project, selected bool) string {
-	glyph, dotStyle := statusDot(p.Status, a.animFrame)
-	branch := emDash
-	if p.Git != nil && p.Git.IsRepo && p.Git.Branch != "" {
-		branch = p.Git.Branch
+	// Só se move quem pede atenção ou está sob o cursor. Quem pede atenção
+	// mostra o motivo no lugar do caminho.
+	reason, attention := projectReason(p)
+	frame := 0
+	if selected || attention {
+		frame = a.animFrame
+	}
+	glyph, dotStyle := statusDot(p.Status, frame)
+	branch := projectBranch(p)
+	last := dashCell{text: elideLeft(shortenPath(p.Path), c.path), width: c.path, style: StyleMuted}
+	if attention {
+		last.text, last.style = reason.text, StyleNormal
 	}
 
 	// A pendência mora DENTRO da coluna BRANCH, encostada à direita: é sobre a
@@ -315,23 +309,13 @@ func (a *App) renderProjectRow(c tableCols, p core.Project, selected bool) strin
 		{text: branch, width: branchW, style: lipgloss.NewStyle().Foreground(ColorAccent)},
 		{text: marks, width: markW, style: StyleWarning, right: true},
 		// A cauda do caminho é a parte que identifica; corta pela esquerda.
-		{text: elideLeft(shortenPath(p.Path), c.path), width: c.path, style: StyleMuted},
+		last,
 	})
 
 	if selected {
 		return StyleKey.Render("▌") + lipgloss.NewStyle().Background(ColorSelBg).Render(" ") + row
 	}
 	return "  " + row
-}
-
-func renderTableHeader(c tableCols) string {
-	head := StyleMuted.Bold(true)
-	return "  " + renderCells(false, []dashCell{
-		{text: "", width: c.dot},
-		{text: "NOME", width: c.name, style: head},
-		{text: "BRANCH", width: c.branch, style: head},
-		{text: "CAMINHO", width: c.path, style: head},
-	})
 }
 
 // dashCell é uma célula de largura fixa da tabela de projetos.
@@ -374,43 +358,10 @@ func renderCells(selected bool, cells []dashCell) string {
 // ─── detalhe do selecionado ─────────────────────────────────────────────────
 
 // selectedStripHeight é o piso do painel do selecionado: a moldura mais a altura
-// do emblema, onde cabem estado, stack, runtime e git. Fixo porque
-// dashboardProjectsViewport reserva as linhas antes de saber o que há no projeto
-// sob o cursor.
+// do emblema, onde cabem estado, stack, runtime e git. Quanto
+// ele cresce além disso é decidido em homeLayoutFor, antes de saber o que há no
+// projeto sob o cursor.
 const selectedStripHeight = pixelArtH + 2
-
-// selectedStripHeightFor é a ESCADA DE EXPANSÃO do painel (docs/DESIGN.md §1.6).
-//
-// Uma tela grande não é a pequena esticada. Em 200×60 a lista de doze projetos
-// ocupava vinte e duas linhas e deixava trinta e oito em branco: a altura extra
-// virava vão, não informação. Aqui ela vira detalhe do projeto sob o cursor —
-// que é secundário (visível quando relevante), não terciário.
-//
-//	altura      o painel ganha
-//	──────────  ────────────────────────────────────────────
-//	< 32        nada — o painel não aparece, a lista leva tudo
-//	>= 32       os três fatos: stack · runtime · git
-//	>= 44       + os containers do projeto, um por linha
-//	>= 54       + as probes de saúde
-//
-// A lista continua tendo prioridade: ela pega a altura primeiro, e o painel só
-// cresce com o que sobrar depois dela.
-func selectedStripHeightFor(termH, projectCount int) int {
-	h := selectedStripHeight
-	if termH < 32 {
-		return 0
-	}
-	// A lista pede uma linha por projeto mais o cromo fixo; só o que passar
-	// disso é que o painel pode tomar.
-	slack := termH - projectCount - 11 - selectedStripHeight
-	if termH >= 44 && slack >= selectedContainerRows+1 {
-		h += selectedContainerRows + 1 // cabeçalho de seção + linhas
-	}
-	if termH >= 54 && slack >= selectedContainerRows+selectedProbeRows+2 {
-		h += selectedProbeRows + 1
-	}
-	return h
-}
 
 const (
 	selectedContainerRows = 4
@@ -430,7 +381,7 @@ const (
 // A altura é fixa de propósito: ausência vira "—" em vez de sumir com a linha.
 // Painel que muda de tamanho conforme o cursor anda pisca a tela inteira e
 // obriga o olho a reencontrar cada rótulo.
-func (a *App) renderSelectedStrip(projects []core.Project, width int) []string {
+func (a *App) renderSelectedStrip(projects []core.Project, width, height int) []string {
 	if a.cursor < 0 || a.cursor >= len(projects) {
 		return nil
 	}
@@ -465,7 +416,7 @@ func (a *App) renderSelectedStrip(projects []core.Project, width int) []string {
 		}
 	}
 	// Degraus de expansão: só entram quando a altura sobra depois da lista.
-	want := maxInt(selectedStripHeight, selectedStripHeightFor(a.height, len(projects))) - 2
+	want := height - 2
 	if want > len(rows) {
 		rows = append(rows, a.selectedContainerBlock(p, inner, want-len(rows))...)
 	}
@@ -827,13 +778,14 @@ func (a *App) renderDashboardFooter(width int) string {
 	mode := pill("LISTA", ColorPrimary)
 	inner -= lipgloss.Width(mode)
 	head := fitKeybinds(inner-lipgloss.Width(tail)-3,
-		[2]string{"↑↓", "navegar"},
-		[2]string{"ENTER", "git"},
+		[2]string{"/", "ir para"},
+		[2]string{"←↑↓→", "mover"},
+		[2]string{"ENTER", "abrir"},
+		[2]string{"g", "git"},
 		[2]string{"c", "containers"},
-		[2]string{"/", "filtrar"},
+		[2]string{"f", "filtrar"},
 		[2]string{"p", "pendências"},
 		[2]string{"shift+P", "portas"},
-		[2]string{"ctrl+p", "fuzzy"},
 		[2]string{"shift+E", "terminal"},
 		[2]string{"ctrl+o", a.aiToolLabel()},
 		[2]string{"shift+C", "preferências"},
@@ -1020,34 +972,6 @@ func elideLeft(s string, width int) string {
 }
 
 // ─── layout / estado ────────────────────────────────────────────────────────
-
-func (a *App) dashboardProjectsViewport() int {
-	h := a.height
-	if h <= 0 {
-		return 6
-	}
-	// Chrome fixo: barra de topo (1) + logo e medidores (5) + moldura da lista
-	// (2) + contagem e cabeçalho da tabela (2) + rodapé (1).
-	reserved := 11
-	if a.dashboardCompact() {
-		reserved = 6 // sem o painel do logo: os medidores vão para o topo
-	}
-	if apps := a.renderAppsStrip(a.width); apps != "" {
-		reserved += lipgloss.Height(apps)
-	}
-	// Em tela alta o painel do selecionado é fixo: layout que muda de forma
-	// conforme a lista cresce lê pior do que linhas sempre reservadas.
-	reserved += selectedStripHeightFor(h, len(a.snapshot.Projects))
-	if v := h - reserved; v > 3 {
-		return v
-	}
-	return 3
-}
-
-func (a *App) syncDashboardScroll(projectCount int) {
-	viewport := a.dashboardProjectsViewport()
-	a.dashboardScroll = ensureVisible(a.cursor, a.dashboardScroll, viewport, projectCount)
-}
 
 func countProjectStatuses(projects []core.Project) (running, stopped, degraded int) {
 	for _, p := range projects {

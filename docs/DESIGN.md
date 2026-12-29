@@ -76,6 +76,9 @@ pequena esticada — cada faixa decide **o que cabe**, não só o quanto estica.
 
 ## 1.2 Navegação: módulos contextuais
 
+Dentro de um módulo, a barra lateral mostra só a área dele; as outras ficam a um
+`esc`, na tela do projeto (§1.8). A Visão Geral detalhada mostra todas.
+
 A barra lateral lista **os módulos que fazem sentido para o projeto aberto**, não
 os quinze que o DevScope sabe fazer. Num projeto Go sem Docker, sem Jenkins e
 sem túnel, quinze linhas são treze coisas que não existem.
@@ -369,11 +372,12 @@ O último buraco é legítimo — a barra de comandos é ancorada por design (§
 
 Altura extra vira **detalhe do projeto sob o cursor**, não vão:
 
-| altura | o painel ganha |
+| altura | a tela ganha |
 |---|---|
-| `< 28` | nada, e o logo com os medidores sai: CPU, RAM e DISK vão para a barra de topo |
-| `>= 32` | o emblema e os três fatos: stack · runtime · git |
-| `>= 44` | + os containers do projeto, um por linha |
+| `< 28` | só as listas; quem pede atenção vira linha no topo |
+| `>= 28` | uma fileira de cartões com o terminal em pixel |
+| `>= 32` | o painel do selecionado: emblema e três fatos, stack · runtime · git |
+| `>= 44` | + o logo com os medidores, e os containers do projeto |
 | `>= 54` | + as probes de saúde |
 
 A lista tem prioridade: pega a altura primeiro, e o painel cresce com o que
@@ -402,6 +406,31 @@ Agora é uma lista ordenada por importância em `App.projectHints`, e o que se l
 em 200 colunas é **o começo** do que se lê em 80.
 
 ---
+
+## 1.7 Tela inicial: quem precisa de você vem primeiro
+
+`internal/ui/home.go`. A ordem é falha, pendência de git, no ar, fora do ar
+(`homeGroup`). `projectReason` diz o motivo e o módulo que o resolve.
+
+- Os primeiros viram cartões, tantos quantos couberem numa fileira. O resto
+  continua no topo da lista, com o motivo no lugar do caminho.
+- Container parado de projeto parado não é falha: alguém o parou.
+- A partir de 120 colunas, NO AR e FORA DO AR ficam lado a lado.
+- O cursor segue o projeto, não a posição (`followHomeCursor`), porque a
+  varredura reordena a lista sozinha.
+- `homeLayoutFor` só olha tamanho e contagens. Layout que depende do projeto sob
+  o cursor muda de forma a cada seta.
+
+## 1.8 Tela do projeto: quatro áreas
+
+`internal/ui/hub.go`. O `enter` da tela inicial abre as áreas CÓDIGO, EXECUÇÃO,
+REDE e DADOS (`1` a `4`), cada uma com um resumo tirado da varredura. O render
+não sonda nada. O cursor já nasce no módulo que resolve o motivo do projeto.
+
+- `esc` anda um nível: módulo, áreas, tela inicial.
+- `v` abre a Visão Geral completa, com containers, saúde e disco.
+- `/` abre o "ir para" (`jump.go`), que casa projeto e módulo na mesma busca.
+  Módulo novo ganha sinônimos em `jumpWords`.
 
 ## 2. Anatomia da tela padrão
 
@@ -512,7 +541,7 @@ conhece. Foi o caso de JSON e JWT: dois módulos inteiros sem bloco na ajuda.
 | camada | onde vale | exemplos |
 |---|---|---|
 | **GLOBAL** | qualquer tela | `?` ajuda · `q` sair · `esc` voltar |
-| **CONTEXTUAL** | a tela atual | `t` módulos · `/` filtrar · `r` atualizar |
+| **CONTEXTUAL** | a tela atual | `t` módulos · `/` ir para · `r` atualizar |
 | **LOCAL** | o módulo aberto | `s` é stash no Git e parar no ngrok |
 
 **LOCAL vence CONTEXTUAL vence GLOBAL** — o handler do módulo aberto roda antes.
@@ -726,6 +755,10 @@ Cada módulo tem um ícone de 16×12 pixels; duas linhas de pixels viram uma de
   não têm faixa (`tabHasLanding`), no pé do trilho lateral quando sobra altura.
 - Na tela inicial, o projeto selecionado leva o emblema da stack (`stackBadge`):
   a sigla em pixel sobre a cor dela.
+- O terminal da tela inicial (`terminalPixels`) tem um quadro por estado: log
+  subindo, exclamação, pulso com falha, diff com cursor, barra enchendo e tela
+  apagada. A palavra do estado sempre vem ao lado.
+- Só se move o que está selecionado ou pede atenção.
 - Ilustração é a primeira a sair quando falta espaço. Módulo novo precisa de uma
   entrada em `tabArts`; `pixel_test.go` cobra.
 

@@ -65,7 +65,7 @@ devscope version       # versão, commit e data de build
 ---
 
 <p align="center">
-  <img src="docs/media/overview.gif" alt="DevScope: lista de projetos, filtro, busca fuzzy, módulos do projeto, ajuda e temas" width="100%">
+  <img src="docs/media/overview.gif" alt="DevScope: lista de projetos, filtro, busca, módulos do projeto, ajuda e temas" width="100%">
 </p>
 
 <div align="center">
@@ -130,8 +130,8 @@ Coleta concorrente,<br>UI sobre snapshot imutável
 - 🌊 **Lista de projetos** — uma linha por projeto, com a **onda Braille** de estado (verde subindo é
   saudável, vermelho baixo é parado), stack detectada, branch e caminho. Embaixo, o resumo do projeto
   selecionado: stack, containers, portas, branch e último commit.
-- 🔎 **Filtro ao vivo** (<kbd>/</kbd>) por nome, caminho, branch ou framework, e **busca fuzzy**
-  (<kbd>Ctrl</kbd>+<kbd>P</kbd>) para pular direto para um projeto.
+- 🔎 **Ir para** (<kbd>/</kbd>) encontra projeto e módulo na mesma busca: `loja logs` abre os containers
+  da loja. O **filtro ao vivo** (<kbd>f</kbd>) reduz a lista por nome, caminho, branch ou framework.
 - 🧭 **Módulos do projeto** — <kbd>Tab</kbd> passa por Git, Worktrees, Tarefas, Containers, API e Database. Só
   aparecem os módulos que fazem sentido para aquele projeto.
 - ❓ **Ajuda** (<kbd>?</kbd>) com todos os atalhos agrupados por cor, e **15 temas**
@@ -470,11 +470,11 @@ tela atual) e **local** (vale no módulo aberto). A local vence. <kbd>?</kbd> mo
 
 | Tecla | Na tela inicial | Tecla | Em qualquer lugar |
 |---|---|---|---|
-| <kbd>↑</kbd> <kbd>↓</kbd> | navegar nos projetos | <kbd>Tab</kbd> · <kbd>Shift</kbd>+<kbd>Tab</kbd> | próximo / anterior módulo |
-| <kbd>Enter</kbd> · <kbd>g</kbd> | abrir no Git | <kbd>Esc</kbd> | voltar um nível |
-| <kbd>c</kbd> | abrir nos Containers | <kbd>t</kbd> | mostrar todos os módulos |
-| <kbd>/</kbd> | filtrar ao vivo | <kbd>?</kbd> | ajuda |
-| <kbd>Ctrl</kbd>+<kbd>P</kbd> | busca fuzzy | <kbd>Ctrl</kbd>+<kbd>O</kbd> | agente de IA na pasta do projeto |
+| <kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> | navegar nos projetos | <kbd>Tab</kbd> · <kbd>Shift</kbd>+<kbd>Tab</kbd> | próximo / anterior módulo |
+| <kbd>Enter</kbd> | abrir o projeto; <kbd>1</kbd>…<kbd>4</kbd> trocam de área | <kbd>Esc</kbd> | voltar um nível |
+| <kbd>g</kbd> · <kbd>c</kbd> | abrir direto no Git / Containers | <kbd>t</kbd> | mostrar todos os módulos |
+| <kbd>/</kbd> · <kbd>Ctrl</kbd>+<kbd>P</kbd> | ir para projeto ou módulo | <kbd>?</kbd> | ajuda |
+| <kbd>f</kbd> | filtrar ao vivo | <kbd>Ctrl</kbd>+<kbd>O</kbd> | agente de IA na pasta do projeto |
 | <kbd>Shift</kbd>+<kbd>E</kbd> | terminal no diretório do projeto | <kbd>q</kbd> | sair |
 | <kbd>Shift</kbd>+<kbd>T</kbd> | escolher tema | | |
 | <kbd>Shift</kbd>+<kbd>C</kbd> | preferências | | |

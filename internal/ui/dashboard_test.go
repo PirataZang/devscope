@@ -50,9 +50,6 @@ func TestProjectRowNeverExceedsTableWidth(t *testing.T) {
 				t.Fatalf("row width %d leaves no room for scrollbar at tableW=%d", w, tableW)
 			}
 		}
-		if w := lipgloss.Width(renderTableHeader(cols)); w > tableW-1 {
-			t.Fatalf("header width %d > %d at termW=%d", w, tableW-1, termW)
-		}
 	}
 }
 
@@ -236,17 +233,6 @@ func TestDashboardEmptyStates(t *testing.T) {
 	}
 }
 
-func TestDashboardProjectsViewport(t *testing.T) {
-	a := &App{height: 24}
-	v := a.dashboardProjectsViewport()
-	if v >= 24 {
-		t.Fatalf("viewport %d should be less than terminal height", v)
-	}
-	if v < 3 {
-		t.Fatal("viewport too small")
-	}
-}
-
 func TestProjectFilterInlineLive(t *testing.T) {
 	a := &App{
 		view:   ViewDashboard,
@@ -259,9 +245,9 @@ func TestProjectFilterInlineLive(t *testing.T) {
 			},
 		},
 	}
-	_, _ = a.updateDashboard(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'/'}})
+	_, _ = a.updateDashboard(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'f'}})
 	if !a.filterOn {
-		t.Fatal("/ should enable inline project filter on dashboard")
+		t.Fatal("f should enable inline project filter on dashboard")
 	}
 	for _, ch := range "beta" {
 		_, _ = a.updateFilter(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{ch}})
@@ -312,7 +298,7 @@ func TestOverlayCenteredRendersPopup(t *testing.T) {
 }
 
 func TestProjectSidebarShowsVerticalTabs(t *testing.T) {
-	a := &App{width: 120, height: 40, tab: TabContainers}
+	a := &App{width: 120, height: 40, tab: TabOverview}
 	got := a.renderProjectSidebar()
 	plain := stripANSI(got)
 
@@ -435,8 +421,8 @@ func TestProjectViewHidesHostMetricsBar(t *testing.T) {
 		if strings.Contains(got, pills) {
 			t.Fatalf("%dx%d: barra de métricas do host só no dashboard: %q", size.w, size.h, got)
 		}
-		if !strings.Contains(got, "Visão Geral") || !strings.Contains(got, "PROJETO") {
-			t.Fatalf("%dx%d: sidebar deve continuar", size.w, size.h)
+		if !strings.Contains(got, "CÓDIGO") || !strings.Contains(got, "DADOS") {
+			t.Fatalf("%dx%d: a tela do projeto mostra as áreas", size.w, size.h)
 		}
 	}
 }
@@ -981,7 +967,7 @@ func selectedStripProject() core.Project {
 // ao caber só uma.
 func TestSelectedStripListsEveryStack(t *testing.T) {
 	a := &App{width: 140, height: 40}
-	got := stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{selectedStripProject()}, 130), "\n"))
+	got := stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{selectedStripProject()}, 130, selectedStripHeight), "\n"))
 	for _, want := range []string{"Laravel 11.2", "Vue 3.4", "PHP 8.3"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("stack %q não aparece no painel:\n%s", want, got)
@@ -995,7 +981,7 @@ func TestSelectedStripFallsBackToMainFramework(t *testing.T) {
 	p := selectedStripProject()
 	p.Frameworks = nil
 	a := &App{width: 140, height: 40}
-	got := stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{p}, 130), "\n"))
+	got := stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{p}, 130, selectedStripHeight), "\n"))
 	if !strings.Contains(got, "Laravel") {
 		t.Fatalf("sem Frameworks o painel deveria cair na principal:\n%s", got)
 	}
@@ -1003,7 +989,7 @@ func TestSelectedStripFallsBackToMainFramework(t *testing.T) {
 		t.Fatalf("'Unknown' não é stack:\n%s", got)
 	}
 	semStack := core.Project{Name: "out", Path: "/tmp/out", Framework: core.FrameworkInfo{Name: "Unknown"}}
-	got = stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{semStack}, 130), "\n"))
+	got = stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{semStack}, 130, selectedStripHeight), "\n"))
 	if strings.Contains(got, "Unknown") {
 		t.Fatalf("projeto sem stack devia mostrar %q:\n%s", emDash, got)
 	}
@@ -1013,7 +999,7 @@ func TestSelectedStripFallsBackToMainFramework(t *testing.T) {
 // commit (a coluna COMMIT só tinha espaço para a idade).
 func TestSelectedStripCarriesWhatLeftTheTable(t *testing.T) {
 	a := &App{width: 160, height: 44}
-	got := stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{selectedStripProject()}, 150), "\n"))
+	got := stripANSI(strings.Join(a.renderSelectedStrip([]core.Project{selectedStripProject()}, 150, selectedStripHeight), "\n"))
 	for _, want := range []string{"13 containers", ":8080", "compose", "endpoint_mobile", "↑2", "4 alterados", "corrige o cálculo de saldo"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("painel perdeu %q:\n%s", want, got)
@@ -1021,7 +1007,7 @@ func TestSelectedStripCarriesWhatLeftTheTable(t *testing.T) {
 	}
 }
 
-// Altura fixa: dashboardProjectsViewport reserva as linhas antes de saber o que
+// Altura fixa: homeLayoutFor reserva as linhas antes de saber o que
 // há no projeto sob o cursor, e painel que encolhe faz a tela piscar.
 func TestSelectedStripHasStableHeightAndWidth(t *testing.T) {
 	cheio := selectedStripProject()
@@ -1033,7 +1019,7 @@ func TestSelectedStripHasStableHeightAndWidth(t *testing.T) {
 		for _, termW := range []int{80, 100, 120, 160, 200} {
 			w := safeTableWidth(termW)
 			a := &App{width: termW, height: 40}
-			rows := a.renderSelectedStrip([]core.Project{p}, w)
+			rows := a.renderSelectedStrip([]core.Project{p}, w, selectedStripHeight)
 			if len(rows) != selectedStripHeight {
 				t.Fatalf("%s em %d col: painel com %d linhas, esperado %d", p.Name, termW, len(rows), selectedStripHeight)
 			}
@@ -1046,22 +1032,7 @@ func TestSelectedStripHasStableHeightAndWidth(t *testing.T) {
 	}
 	// Fora da lista não há painel.
 	a := &App{width: 120, height: 40, cursor: 9}
-	if rows := a.renderSelectedStrip([]core.Project{cheio}, 110); rows != nil {
+	if rows := a.renderSelectedStrip([]core.Project{cheio}, 110, selectedStripHeight); rows != nil {
 		t.Fatalf("cursor fora da lista deveria devolver nil, veio %d linhas", len(rows))
-	}
-}
-
-// A viewport precisa reservar exatamente as linhas do painel, senão a lista
-// come o espaço e o detalhe some.
-func TestViewportReservesRoomForSelectedStrip(t *testing.T) {
-	for _, h := range []int{32, 40, 50, 60} {
-		curto := (&App{width: 140, height: h - 1}).dashboardProjectsViewport()
-		alto := (&App{width: 140, height: h}).dashboardProjectsViewport()
-		if h == 32 && alto >= curto {
-			t.Fatalf("altura %d: a viewport devia encolher para abrir espaço ao painel (%d → %d)", h, curto, alto)
-		}
-		if alto <= 0 {
-			t.Fatalf("altura %d: viewport inválida %d", h, alto)
-		}
 	}
 }

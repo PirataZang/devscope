@@ -56,8 +56,6 @@ func (a *App) dismissProjectShellReturn() {
 	a.dashboardSubview = dashboardSubviewList
 	a.projectShellExitErr = ""
 	a.snapshot = a.store.Get()
-	projects := filterNestedProjects(sortProjects(a.filteredProjects()))
-	a.syncDashboardScroll(len(projects))
 }
 
 // openProjectAI: com tools.ai configurado, abre direto. Sem configuração e com

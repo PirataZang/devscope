@@ -335,5 +335,5 @@ func (a *App) projectTiny() bool {
 }
 
 func (a *App) dashboardCompact() bool {
-	return a.height > 0 && a.height < 28
+	return a.height > 0 && a.height < 44
 }

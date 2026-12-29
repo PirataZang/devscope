@@ -347,13 +347,48 @@ func renderPixels(rows []string, ink func(c byte, x int) (lipgloss.Color, bool))
 }
 
 // tabArt é a ilustração do módulo: pixelArtW × pixelArtH células.
-func tabArt(t Tab) []string {
+func tabArt(t Tab) []string { return tabArtFrame(t, 0) }
+
+// tabArtFrame é a mesma ilustração em movimento. O quadro 0 é o desenho parado:
+// luzes piscam, os nós do Git acendem em sequência e a baleia sobe e desce.
+func tabArtFrame(t Tab, frame int) []string {
 	art, ok := tabArts[t]
 	if !ok {
 		art = tabArts[TabLogs]
 	}
+	rows := art[:]
+	if t == TabContainers && frame%16 >= 8 {
+		rows = append([]string{strings.Repeat(".", pixelArtW)}, rows[:len(rows)-1]...)
+	}
+	if frame > 0 {
+		moved := make([]string, len(rows))
+		for y, row := range rows {
+			b := []byte(row)
+			for x, c := range b {
+				switch {
+				case (c == 's' || c == 'y') && (frame/4+x+y)%4 == 0:
+					b[x] = 'd'
+				case t == TabGit && c == 'a' && frame/6%4 == gitNode(x, y):
+					b[x] = 'w'
+				}
+			}
+			moved[y] = string(b)
+		}
+		rows = moved
+	}
 	accent := tabAccentColor(t)
-	return renderPixels(art[:], func(c byte, _ int) (lipgloss.Color, bool) { return inkFor(c, accent) })
+	return renderPixels(rows, func(c byte, _ int) (lipgloss.Color, bool) { return inkFor(c, accent) })
+}
+
+// gitNode numera os três nós do desenho do Git de baixo para cima.
+func gitNode(x, y int) int {
+	switch {
+	case y > 8:
+		return 0
+	case x > 8:
+		return 1
+	}
+	return 2
 }
 
 // pixelFont: letras de 5 linhas para o logo e para o emblema da stack.

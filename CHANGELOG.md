@@ -39,7 +39,14 @@ e este projeto segue o [Versionamento Semântico](https://semver.org/).
   - Ambiente lido do compose e do `conf.d/` do nginx-main; o que precisar fixar vai na seção `Nginx:` do `user_config.txt`
 
 ### Changed
-- **Interface redesenhada** — teclas, módulos e dados continuam os mesmos
+- **Tela inicial por prioridade** — projeto com falha ou pendência de git aparece primeiro, com o motivo escrito
+  - Cada um é um terminal em pixel art animado, e a tela dele mostra o estado
+  - Os outros ficam em duas listas, "No ar" e "Fora do ar"; `←→` anda entre os cartões e entre as listas
+- **Tela do projeto com quatro áreas** — `enter` abre Código, Execução, Rede e Dados (`1` a `4`), já no módulo que resolve o que o projeto pede
+  - A Visão Geral completa, com containers, saúde e disco, fica na tecla `v`
+  - Dentro de um módulo, a barra lateral mostra só a área dele, e `esc` volta para as áreas
+- **`/` agora é "ir para"** — encontra projeto e módulo juntos (`loja logs`, `painel commit`), também em `ctrl+p`; o filtro da lista passou para `f`
+- **Interface redesenhada** — módulos e dados continuam os mesmos
   - Painéis com cantos arredondados; o que está com o teclado tem a borda em degradê
   - Ilustração em pixel para cada módulo, na abertura ou no pé da barra lateral, e emblema da stack no projeto selecionado
   - Tela inicial com logo e medidores do host num painel, a lista em outro e o projeto selecionado logo abaixo
